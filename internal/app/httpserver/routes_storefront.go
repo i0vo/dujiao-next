@@ -9,6 +9,7 @@ import (
 	apicredentialtransport "github.com/dujiao-next/internal/modules/apicredential/transport/http"
 	auditlogtransport "github.com/dujiao-next/internal/modules/auditlog/transport/http"
 	captchatransport "github.com/dujiao-next/internal/modules/captcha/transport/http"
+	cardsecrettransport "github.com/dujiao-next/internal/modules/cardsecret/transport/http"
 	carttransport "github.com/dujiao-next/internal/modules/cart/transport/http"
 	categoryhttp "github.com/dujiao-next/internal/modules/catalog/category/transport/http"
 	producthttp "github.com/dujiao-next/internal/modules/catalog/product/transport/http"
@@ -77,6 +78,7 @@ func registerStorefrontRoutes(
 	{
 		publicconfigtransport.RegisterPublicRoutes(public, publicConfigHandler)
 		producthttp.RegisterPublicRoutes(public, publicCatalogHandler)
+		cardsecrettransport.RegisterPublicRoutes(public, c.CardSecretService)
 		categoryhttp.RegisterPublicRoutes(public, publicCategoryHandler)
 		contenttransport.RegisterPublicRoutes(public, publicContentHandler)
 		captchatransport.RegisterPublicRoutes(public, captchatransport.NewPublicHandler(c.CaptchaService))

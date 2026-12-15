@@ -184,6 +184,7 @@ func (h *Handler) GetProducts(c *gin.Context) {
 	priceBook := h.loadChannelPriceBook(userID)
 
 	type productItem struct {
+		CardSecretMode      string                  `json:"card_secret_mode"`
 		ID                  uint                    `json:"id"`
 		Title               string                  `json:"title"`
 		Summary             string                  `json:"summary"`
@@ -223,6 +224,7 @@ func (h *Handler) GetProducts(c *gin.Context) {
 		stockStatus := domaincatalog.StorefrontStockPolicy().Status(stockCount)
 		stockDisplay := domaincatalog.StorefrontStockPolicy().Display(p.StockDisplayMode, stockStatus, stockCount)
 		item := productItem{
+			CardSecretMode:      productdomain.NormalizeCardSecretMode(p.CardSecretMode),
 			ID:                  p.ID,
 			Title:               title,
 			Summary:             summary,
@@ -395,6 +397,7 @@ func (h *Handler) GetProductDetail(c *gin.Context) {
 		"stock_quantity_hidden": stockDisplay.QuantityHidden,
 		"category_name":         resolveLocalizedJSON(product.Category.NameJSON, locale, defaultLocale),
 		"fulfillment_type":      effectiveFT,
+		"card_secret_mode":      productdomain.NormalizeCardSecretMode(product.CardSecretMode),
 		"min_purchase_quantity": normalizeChannelMinPurchaseQuantity(product.MinPurchaseQuantity),
 		"max_purchase_quantity": normalizeChannelMaxPurchaseQuantity(product.MaxPurchaseQuantity),
 		"manual_form_schema":    normalizeChannelManualFormSchema(product.ManualFormSchemaJSON, locale, defaultLocale),

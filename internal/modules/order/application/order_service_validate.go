@@ -112,6 +112,21 @@ func (s *OrderService) buildOrderResult(input orderCreateParams) (*orderBuildRes
 		if product == nil || !product.IsActive {
 			return nil, ErrProductNotAvailable
 		}
+		if len(item.CardSecretIDs) > 0 && product.CardSecretMode != "selectable" {
+			return nil, ErrInvalidOrderItem
+		}
+		if product.CardSecretMode == "selectable" {
+			if len(item.CardSecretIDs) != item.Quantity {
+				return nil, ErrInvalidOrderItem
+			}
+			seen := make(map[uint]bool, len(item.CardSecretIDs))
+			for _, id := range item.CardSecretIDs {
+				if id == 0 || seen[id] {
+					return nil, ErrInvalidOrderItem
+				}
+				seen[id] = true
+			}
+		}
 		if err := productdomain.ValidatePurchaseQuantity(product, item.Quantity); err != nil {
 			return nil, err
 		}
@@ -297,6 +312,8 @@ func (s *OrderService) buildOrderResult(input orderCreateParams) (*orderBuildRes
 			WholesaleDiscount:            money.FromDecimal(wholesaleDiscount),
 			PromotionID:                  promotionID,
 			FulfillmentType:              fulfillmentType,
+			CardSecretMode:               productdomain.NormalizeCardSecretMode(product.CardSecretMode),
+			CardSecretIDs:                item.CardSecretIDs,
 			ManualFormSchemaSnapshotJSON: manualSchemaSnapshot,
 			ManualFormSubmissionJSON:     manualSubmission,
 			InstructionsJSON:             product.InstructionsJSON,
@@ -461,13 +478,15 @@ func mergeCreateOrderItems(items []CreateOrderItem) ([]CreateOrderItem, error) {
 		key := orderdomain.ItemKey(item.ProductID, item.SKUID)
 		if idx, ok := indexMap[key]; ok {
 			merged[idx].Quantity += item.Quantity
+			merged[idx].CardSecretIDs = append(merged[idx].CardSecretIDs, item.CardSecretIDs...)
 			continue
 		}
 		indexMap[key] = len(merged)
 		merged = append(merged, CreateOrderItem{
-			ProductID: item.ProductID,
-			SKUID:     item.SKUID,
-			Quantity:  item.Quantity,
+			CardSecretIDs: append([]uint(nil), item.CardSecretIDs...),
+			ProductID:     item.ProductID,
+			SKUID:         item.SKUID,
+			Quantity:      item.Quantity,
 		})
 	}
 	return merged, nil

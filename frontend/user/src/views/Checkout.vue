@@ -3,7 +3,10 @@
     <div class="container mx-auto px-4">
       <div class="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
-          <h1 class="text-[28px] font-bold tracking-tight">{{ t('checkout.title') }}</h1>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 class="text-[28px] font-bold tracking-tight">{{ t('checkout.title') }}</h1>
+            <CheckoutTour ref="checkoutTourRef" :has-items="cartItems.length > 0" :auto-start="cartItems.some(row => row.cardSecretMode === 'selectable')" />
+          </div>
           <p class="mt-1 text-sm text-muted-foreground">{{ t('checkout.subtitle') }}</p>
         </div>
         <CheckoutSteps
@@ -24,7 +27,7 @@
 
       <div v-else class="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
         <div class="flex flex-col gap-5 lg:col-span-7">
-          <section :class="panel">
+          <section data-checkout-tour="items" :class="panel">
             <h2 :class="panelTitle">{{ t('checkout.itemsTitle') }}</h2>
             <div class="mt-4 flex flex-col gap-2">
               <div
@@ -63,6 +66,14 @@
             </div>
           </section>
 
+          <CardSecretChoices
+            v-for="item in cartItems.filter(row => row.cardSecretMode !== 'default')"
+            :key="cartItemKey(item)"
+            :item="item"
+            :title="getLocalizedText(item.title)"
+            @tour="checkoutTourRef?.start()"
+            @change="(ids, valid) => setCardSelection(item, ids, valid)"
+          />
           <CheckoutManualForm
             class="theme-float rounded-[22px]! border-0!"
             :manual-form-products="manualFormProducts"
@@ -73,7 +84,7 @@
             :manual-field-error="manualFieldError"
           />
 
-          <section v-if="!userAuthStore.isAuthenticated" :class="panel">
+          <section data-checkout-tour="contact" v-if="!userAuthStore.isAuthenticated" :class="panel">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <h2 :class="panelTitle">{{ t('checkout.modeTitle') }}</h2>
               <div class="flex rounded-full bg-secondary p-1 text-sm font-semibold">
@@ -181,7 +192,7 @@
           </Alert>
 
           <!-- Payment Channel Selection -->
-          <div class="mt-6">
+          <div data-checkout-tour="payment" class="mt-6">
             <h3 class="mb-2.5 text-[13px] font-semibold text-muted-foreground">{{ t('checkout.paymentMethod') }}</h3>
 
             <!-- Wallet Balance -->
@@ -246,7 +257,7 @@
           <Button
             class="mt-6 h-12 w-full rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85"
             :disabled="!canSubmit"
-            @click="handleSubmit"
+            data-checkout-tour="submit" @click="handleSubmit"
           >
             {{ submitting ? t('checkout.submitting') : t('checkout.submitButton') }}
           </Button>
@@ -262,6 +273,8 @@ import { useI18n } from 'vue-i18n'
 import { pageAlertVariant, pageAlertToneClass } from '../utils/alerts'
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
+import CheckoutTour from '../components/checkout/CheckoutTour.vue'
+import CardSecretChoices from '../components/checkout/CardSecretChoices.vue'
 import CheckoutManualForm from '../components/checkout/CheckoutManualForm.vue'
 import EmptyState from '../components/EmptyState.vue'
 import SmartImage from '../components/SmartImage.vue'
@@ -278,8 +291,8 @@ const panel = 'theme-float rounded-[22px] bg-card p-5 md:p-6'
 const panelTitle = 'text-[17px] font-bold'
 
 const {
-  userAuthStore, getLocalizedText, formatPrice, getImageUrl,
-  isBuyNowMode, cartItems, totalItems, cartItemKey, checkoutItemImage, itemSkuDisplay,
+  checkoutTourRef, userAuthStore, getLocalizedText, formatPrice, getImageUrl,
+  setCardSelection, isBuyNowMode, cartItems, totalItems, cartItemKey, checkoutItemImage, itemSkuDisplay,
   itemStockExceeded, itemStockHint,
   checkoutItemCurrency, checkoutItemPriceParts, checkoutItemOriginalPriceParts, checkoutItemHasPriceDiscount,
   manualFormProducts, manualFormData, submitAttempted, getManualFieldLabel, getManualFieldPlaceholder, manualFieldError,

@@ -86,6 +86,7 @@ func NewWriteService(options Options) *WriteService {
 
 // CreateProductInput 创建或完整更新商品的输入。
 type CreateProductInput struct {
+	CardSecretMode       string
 	CategoryID           uint
 	Slug                 string
 	SeoMetaJSON          map[string]interface{}

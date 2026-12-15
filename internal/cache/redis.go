@@ -29,7 +29,7 @@ var ErrUnavailable = errors.New("redis cache unavailable")
 func InitRedis(cfg *config.RedisConfig) error {
 	if cfg == nil || !cfg.Enabled {
 		redisEnabled = false
-		return nil
+		return fmt.Errorf("%w: redis.enabled must be true", ErrUnavailable)
 	}
 	addr := strings.TrimSpace(cfg.Host)
 	if addr == "" {
@@ -44,11 +44,20 @@ func InitRedis(cfg *config.RedisConfig) error {
 		redisPrefix = constants.RedisPrefixDefault
 	}
 
-	redisClient = redis.NewClient(&redis.Options{
+	client := redis.NewClient(&redis.Options{
 		Addr:     fmt.Sprintf("%s:%d", addr, port),
 		Password: cfg.Password,
 		DB:       cfg.DB,
 	})
+	// custom: Redis is a required runtime dependency; validate AUTH, database and connectivity before serving.
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := client.Ping(ctx).Err(); err != nil {
+		_ = client.Close()
+		redisEnabled = false
+		return fmt.Errorf("redis connection check failed: %w", err)
+	}
+	redisClient = client
 	redisEnabled = true
 	return nil
 }
@@ -202,10 +211,10 @@ func buildKey(key string) string {
 var unlockScript = redis.NewScript(`if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) end return 0`)
 
 // AcquireLock 获取分布式互斥锁；被占用时每 50ms 重试一次，直到拿到或 ctx 结束（返回 ctx 的错误）。
-// ttl 是持锁上限，防止进程崩溃后死锁。Redis 未启用时不加锁，直接返回空的解锁函数。
+// ttl 是持锁上限，防止进程崩溃后死锁。Redis 不可用时拒绝执行受锁保护的操作。
 func AcquireLock(ctx context.Context, key string, ttl time.Duration) (unlock func(), err error) {
 	if !Enabled() {
-		return func() {}, nil
+		return nil, ErrUnavailable
 	}
 	fullKey := buildKey(key)
 	tokenBytes := make([]byte, 16)

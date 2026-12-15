@@ -78,6 +78,7 @@ func WrapRiskRateLimited(retryAfter int64, err error) error {
 
 // OrderItemRequest 订单项请求
 type OrderItemRequest struct {
+	CardSecretIDs   []uint `json:"card_secret_ids"`
 	ProductID       uint   `json:"product_id" binding:"required"`
 	SKUID           uint   `json:"sku_id"`
 	Quantity        int    `json:"quantity" binding:"required"`
@@ -107,6 +108,7 @@ type CreateGuestOrderRequest struct {
 
 // CreateOrderItem 创建/预览订单项。
 type CreateOrderItem struct {
+	CardSecretIDs   []uint
 	ProductID       uint
 	SKUID           uint
 	Quantity        int

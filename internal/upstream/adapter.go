@@ -62,6 +62,7 @@ type ProductListResult struct {
 
 // UpstreamProduct 上游商品信息
 type UpstreamProduct struct {
+	CardSecretMode   string                            `json:"card_secret_mode"`
 	ID               uint                              `json:"id"`
 	Slug             string                            `json:"slug"`
 	SeoMeta          jsonmap.JSON                      `json:"seo_meta"`
@@ -115,6 +116,7 @@ type UpstreamSKU struct {
 
 // CreateUpstreamOrderReq 创建上游采购单请求
 type CreateUpstreamOrderReq struct {
+	CardSecretIDs     []uint       `json:"card_secret_ids,omitempty"`
 	SKUID             uint         `json:"sku_id"`
 	Quantity          int          `json:"quantity"`
 	ManualFormData    jsonmap.JSON `json:"manual_form_data,omitempty"`

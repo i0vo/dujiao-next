@@ -73,6 +73,7 @@ google_auth:
   client_id: ""
 
 redis:
+  # Required: startup checks Redis connectivity; disabling it prevents the server from starting.
   enabled: true
   host: 127.0.0.1
   port: 6379

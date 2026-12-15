@@ -188,6 +188,7 @@ const form = reactive({
   images: [] as string[],
   tags: [] as string[],
   purchase_type: 'member',
+  card_secret_mode: 'default',
   min_purchase_quantity: '' as number | '',
   max_purchase_quantity: '' as number | '',
   stock_display_mode: 'exact',
@@ -320,6 +321,8 @@ const manualFieldTypeOptions = computed(() => [
   { value: 'radio', label: t('admin.products.form.manualFormFieldTypes.radio') },
   { value: 'checkbox', label: t('admin.products.form.manualFormFieldTypes.checkbox') },
 ])
+
+watch(() => form.fulfillment_type, (value) => { if (!form.id && value !== 'auto') form.card_secret_mode = 'default' })
 
 const stockDisplayModeOptions = computed(() => [
   { value: 'exact', label: t('admin.products.form.stockDisplayModes.exact') },
@@ -550,6 +553,7 @@ const resetForm = () => {
     images: [],
     tags: [],
     purchase_type: 'member',
+    card_secret_mode: 'default',
     min_purchase_quantity: '',
     max_purchase_quantity: '',
     stock_display_mode: 'exact',
@@ -600,6 +604,7 @@ const populateForm = (product: AdminProduct) => {
     images: imagesList,
     tags: tagsList,
     purchase_type: product.purchase_type || 'member',
+    card_secret_mode: product.card_secret_mode || 'default',
     min_purchase_quantity: Number(product.min_purchase_quantity || 0) > 0 ? Math.floor(Number(product.min_purchase_quantity || 0)) : '',
     max_purchase_quantity: Number(product.max_purchase_quantity || 0) > 0 ? Math.floor(Number(product.max_purchase_quantity || 0)) : '',
     stock_display_mode: product.stock_display_mode || 'exact',
@@ -677,6 +682,7 @@ const handleSubmit = async () => {
       images: form.images,
       tags: form.tags,
       purchase_type: form.purchase_type,
+      card_secret_mode: form.card_secret_mode,
       min_purchase_quantity: minPurchaseQuantityValue,
       max_purchase_quantity: maxPurchaseQuantityValue,
       stock_display_mode: form.stock_display_mode,
@@ -906,6 +912,19 @@ watch(
               </SelectContent>
             </Select>
             <p v-if="editingIsMapped" class="mt-1 text-xs text-indigo-600">{{ t('admin.products.mappedFulfillmentLocked') }}</p>
+          </div>
+
+          <!-- custom: Card mode is fixed at creation to keep inventory and orders consistent. -->
+          <div v-if="form.fulfillment_type === 'auto' && !editingIsMapped" class="col-span-1">
+            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('cardModes.label') }}</label>
+            <Select v-model="form.card_secret_mode" :disabled="form.id > 0">
+              <SelectTrigger class="h-9 w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="default">{{ t('cardModes.default') }}</SelectItem>
+                <SelectItem value="selectable">{{ t('cardModes.selectable') }}</SelectItem>
+              </SelectContent>
+            </Select>
+            <p class="mt-1 text-xs text-muted-foreground">{{ t(form.id > 0 ? 'cardModes.locked' : 'cardModes.hint') }}</p>
           </div>
 
           <div class="col-span-1">

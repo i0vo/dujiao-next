@@ -54,6 +54,7 @@ export interface AdminWholesalePrice {
 }
 
 export interface AdminProduct {
+  card_secret_mode?: 'default' | 'selectable'
   id: number
   category_id: number
   slug: string
@@ -220,6 +221,8 @@ export interface AdminCardSecretBatch {
 }
 
 export interface AdminCardSecret {
+  card_secret_mode?: 'default' | 'selectable'
+  public_info?: string
   id: number
   product_id: number
   sku_id: number

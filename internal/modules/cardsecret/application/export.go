@@ -133,7 +133,7 @@ func buildCardSecretExportContent(items []cardsecretdomain.Secret, normalizedFor
 	if normalizedFormat == constants.ExportFormatTXT {
 		lines := make([]string, 0, len(items))
 		for _, item := range items {
-			secret := strings.TrimSpace(item.Secret)
+			secret := strings.TrimSpace(item.DeliveryContent())
 			if secret == "" {
 				continue
 			}
@@ -159,7 +159,7 @@ func buildCardSecretExportContent(items []cardsecretdomain.Secret, normalizedFor
 		}
 		row := []string{
 			strconv.FormatUint(uint64(item.ID), 10),
-			item.Secret,
+			item.DeliveryContent(),
 			item.Status,
 			strconv.FormatUint(uint64(item.ProductID), 10),
 			strconv.FormatUint(uint64(item.SKUID), 10),

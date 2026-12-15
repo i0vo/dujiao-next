@@ -216,6 +216,7 @@ type WholesalePriceRequest struct {
 
 // CreateProductRequest 创建商品请求
 type CreateProductRequest struct {
+	CardSecretMode      string                   `json:"card_secret_mode"`
 	CategoryID          uint                     `json:"category_id" binding:"required"`
 	Slug                string                   `json:"slug" binding:"required"`
 	SeoMetaJSON         map[string]interface{}   `json:"seo_meta"`
@@ -334,6 +335,7 @@ func toCreateProductInput(req *CreateProductRequest) (productwrite.CreateProduct
 	}
 	return productwrite.CreateProductInput{
 		CategoryID:              req.CategoryID,
+		CardSecretMode:          req.CardSecretMode,
 		Slug:                    req.Slug,
 		SeoMetaJSON:             req.SeoMetaJSON,
 		TitleJSON:               req.TitleJSON,

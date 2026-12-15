@@ -168,6 +168,7 @@ type CreateGuestOrderInput struct {
 
 // CreateOrderItem 创建订单项输入
 type CreateOrderItem struct {
+	CardSecretIDs   []uint
 	ProductID       uint
 	SKUID           uint
 	Quantity        int
@@ -612,7 +613,7 @@ func (s *OrderService) createOrder(input orderCreateParams) (*orderdomain.Order,
 
 			if strings.TrimSpace(plan.Item.FulfillmentType) == constants.FulfillmentTypeAuto {
 				secretRepo := tx.CardSecrets()
-				rows, err := secretRepo.ListAvailableByProductForUpdate(plan.Item.ProductID, plan.Item.SKUID, plan.Item.Quantity)
+				rows, err := selectedOrderSecrets(secretRepo, plan.Item)
 				if err != nil {
 					return err
 				}
@@ -708,6 +709,9 @@ func (s *OrderService) createOrder(input orderCreateParams) (*orderdomain.Order,
 			if errors.Is(err, riskErr) {
 				return nil, err
 			}
+		}
+		if errors.Is(err, ErrInvalidOrderItem) {
+			return nil, ErrInvalidOrderItem
 		}
 		if errors.Is(err, ErrCardSecretInsufficient) {
 			return nil, ErrCardSecretInsufficient

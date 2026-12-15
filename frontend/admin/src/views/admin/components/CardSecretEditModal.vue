@@ -34,7 +34,7 @@ watch(
   (secret) => {
     if (secret) {
       editForm.id = secret.id
-      editForm.secret = secret.secret || ''
+      editForm.secret = secret.card_secret_mode === 'selectable' ? `${secret.public_info || ''}---${secret.secret || ''}` : secret.secret || ''
       editForm.status = secret.status || 'available'
       editError.value = ''
     }

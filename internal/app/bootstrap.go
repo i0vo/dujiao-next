@@ -2,11 +2,13 @@ package app
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/dujiao-next/internal/app/container"
 	"github.com/dujiao-next/internal/app/httpserver"
 	"github.com/dujiao-next/internal/app/jobs"
 	jobconsumer "github.com/dujiao-next/internal/app/jobs/consumer"
+	"github.com/dujiao-next/internal/cache"
 	"github.com/dujiao-next/internal/config"
 )
 
@@ -14,6 +16,11 @@ import (
 func BuildRunner(cfg *config.Config, mode string) (*Runner, error) {
 	if cfg == nil {
 		return nil, errors.New("config is nil")
+	}
+
+	// custom: All runtime modes require reachable Redis before assembling services.
+	if err := cache.InitRedis(&cfg.Redis); err != nil {
+		return nil, fmt.Errorf("initialize required Redis: %w", err)
 	}
 
 	dependencies, err := container.NewContainer(cfg)

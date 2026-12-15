@@ -10,6 +10,7 @@ func RegisterAuthenticatedRoutes(upstream gin.IRoutes, handler *Handler) {
 	upstream.GET("/categories", handler.ListCategories)
 	upstream.GET("/products", handler.ListProducts)
 	upstream.GET("/products/:id", handler.GetProduct)
+	upstream.GET("/card-choices", handler.CardChoices)
 	upstream.POST("/orders", handler.CreateOrder)
 	upstream.GET("/orders/:id", handler.GetOrder)
 	upstream.POST("/orders/:id/cancel", handler.CancelOrder)

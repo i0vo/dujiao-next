@@ -587,7 +587,13 @@ export function useCheckout() {
     guestTurnstileToken.value = ''
   }
 
+  const checkoutTourRef = ref<{ start: () => void } | null>(null)
+  const cardSelections = ref<Record<string, { ids: number[]; valid: boolean }>>({})
+  const setCardSelection = (item: CartItem, ids: number[], valid: boolean) => {
+    cardSelections.value[`${item.productId}:${normalizeSkuId(item.skuId)}`] = { ids, valid }
+  }
   const canSubmit = computed(() => {
+    if (cartItems.value.some(item => item.cardSecretMode !== 'default' && !cardSelections.value[`${item.productId}:${normalizeSkuId(item.skuId)}`]?.valid)) return false
     if (syncingStock.value) return false
     if (submitting.value) return false
     if (cartItems.value.length === 0) return false
@@ -663,6 +669,7 @@ export function useCheckout() {
   const buildItemsPayload = () => cartItems.value.map(item => ({
     product_id: item.productId,
     sku_id: normalizeSkuId(item.skuId) || undefined,
+    card_secret_ids: cardSelections.value[`${item.productId}:${normalizeSkuId(item.skuId)}`]?.ids || [],
     quantity: item.quantity,
     fulfillment_type: item.fulfillmentType || undefined,
   }))
@@ -1114,6 +1121,7 @@ export function useCheckout() {
   }
 
   return {
+    checkoutTourRef,
     // stores / helpers
     userAuthStore,
     getLocalizedText,
@@ -1189,6 +1197,7 @@ export function useCheckout() {
     formatChannelFixedFee,
     // submit
     submitting,
+    setCardSelection,
     canSubmit,
     handleSubmit,
   }

@@ -1,6 +1,9 @@
 package application
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 var (
 	ErrNotFound           = errors.New("not found")
@@ -19,3 +22,10 @@ var (
 	ErrProductSKURequired = errors.New("product sku required")
 	ErrProductSKUInvalid  = errors.New("product sku invalid")
 )
+
+type SelectableFormatError struct{ Line int }
+
+func (e *SelectableFormatError) Error() string {
+	return fmt.Sprintf("invalid selectable card secret on line %d", e.Line)
+}
+func (e *SelectableFormatError) Unwrap() error { return ErrInvalid }

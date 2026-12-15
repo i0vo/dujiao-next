@@ -1,6 +1,8 @@
 package application
 
 import (
+	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
+	"strconv"
 	"strings"
 	"time"
 
@@ -10,18 +12,34 @@ import (
 
 // ListCardSecretInput 卡密列表输入
 type ListCardSecretInput struct {
-	ProductID uint
-	SKUID     uint
-	BatchID   uint
-	Status    string
-	Secret    string
-	BatchNo   string
-	Page      int
-	PageSize  int
+	PublicOnly bool
+	ProductID  uint
+	SKUID      uint
+	BatchID    uint
+	Status     string
+	Secret     string
+	BatchNo    string
+	Page       int
+	PageSize   int
 }
 
 // ListCardSecrets 获取卡密列表
 func (s *Service) ListCardSecrets(input ListCardSecretInput) ([]cardsecretdomain.Secret, int64, error) {
+	// custom: Public inventory listings expose only active selectable products.
+	if input.PublicOnly {
+		product, err := s.productRepo.GetByID(strconv.FormatUint(uint64(input.ProductID), 10))
+		if err != nil {
+			return nil, 0, err
+		}
+		if product == nil || !product.IsActive {
+			return nil, 0, ErrProductNotFound
+		}
+		if product.CardSecretMode != productdomain.CardSecretModeSelectable || product.FulfillmentType != "auto" {
+			return []cardsecretdomain.Secret{}, 0, nil
+		}
+		input.Status = cardsecretdomain.StatusAvailable
+		input.PageSize = 50
+	}
 	if input.SKUID > 0 && input.ProductID == 0 {
 		return nil, 0, ErrInvalid
 	}
@@ -116,7 +134,18 @@ func (s *Service) UpdateCardSecret(id uint, secret, status string) (*cardsecretd
 	}
 	trimmedSecret := strings.TrimSpace(secret)
 	if trimmedSecret != "" {
-		item.Secret = trimmedSecret
+		if item.CardSecretMode == "selectable" && (item.Status != cardsecretdomain.StatusAvailable || item.OrderID != nil) {
+			return nil, ErrInvalid
+		}
+		if item.CardSecretMode == "selectable" {
+			public, private, err := cardsecretdomain.ParseSelectable(trimmedSecret)
+			if err != nil {
+				return nil, &SelectableFormatError{Line: 1}
+			}
+			item.PublicInfo, item.Secret = public, private
+		} else {
+			item.Secret = trimmedSecret
+		}
 	}
 	trimmedStatus := strings.TrimSpace(status)
 	if trimmedStatus != "" {

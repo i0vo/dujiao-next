@@ -3,7 +3,10 @@
     <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
       <div class="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b pb-5">
         <div>
-          <h1 class="text-[26px] font-bold tracking-[-0.025em] md:text-[30px]">{{ t('checkout.title') }}</h1>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 class="text-[26px] font-bold tracking-[-0.025em] md:text-[30px]">{{ t('checkout.title') }}</h1>
+            <CheckoutTour ref="checkoutTourRef" :has-items="cartItems.length > 0" :auto-start="cartItems.some(row => row.cardSecretMode === 'selectable')" />
+          </div>
           <p class="mt-1 text-sm text-muted-foreground">{{ t('checkout.subtitle') }}</p>
         </div>
         <AtelierCheckoutSteps
@@ -24,7 +27,7 @@
       <div v-else class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <!-- 左侧 7 列：商品清单 / 人工交付表单 / 购买方式 / 优惠码 -->
         <div class="flex flex-col gap-5 lg:col-span-7">
-          <section class="atelier-card rounded-[16px] bg-card p-5 md:p-6">
+          <section data-checkout-tour="items" class="atelier-card rounded-[16px] bg-card p-5 md:p-6">
             <h2 class="border-b pb-3 text-base font-bold tracking-[-0.015em]">{{ t('checkout.itemsTitle') }}</h2>
             <div class="mt-3 divide-y">
               <div
@@ -71,6 +74,14 @@
             </div>
           </section>
 
+          <CardSecretChoices
+            v-for="item in cartItems.filter(row => row.cardSecretMode !== 'default')"
+            :key="cartItemKey(item)"
+            :item="item"
+            :title="getLocalizedText(item.title)"
+            @tour="checkoutTourRef?.start()"
+            @change="(ids, valid) => setCardSelection(item, ids, valid)"
+          />
           <CheckoutManualForm
             class="atelier-card rounded-[16px]!"
             :manual-form-products="manualFormProducts"
@@ -81,7 +92,7 @@
             :manual-field-error="manualFieldError"
           />
 
-          <section v-if="!userAuthStore.isAuthenticated" class="atelier-card rounded-[16px] bg-card p-5 md:p-6">
+          <section data-checkout-tour="contact" v-if="!userAuthStore.isAuthenticated" class="atelier-card rounded-[16px] bg-card p-5 md:p-6">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3.5">
               <h2 class="text-base font-bold tracking-[-0.015em]">{{ t('checkout.modeTitle') }}</h2>
               <div class="inline-flex rounded-full bg-secondary p-1 text-xs font-semibold">
@@ -202,7 +213,7 @@
           </Alert>
 
           <!-- 支付方式 -->
-          <div class="mt-5">
+          <div data-checkout-tour="payment" class="mt-5">
             <h3 class="mb-2.5 text-[12.5px] font-semibold text-muted-foreground">{{ t('checkout.paymentMethod') }}</h3>
 
             <div v-if="showBalanceOption" class="mb-2.5 rounded-[14px] border bg-background px-4 py-3">
@@ -278,7 +289,7 @@
           <Button
             class="mt-6 h-11.5 w-full rounded-[11px] bg-primary font-semibold text-primary-foreground shadow-xs hover:bg-primary/90"
             :disabled="!canSubmit"
-            @click="handleSubmit"
+            data-checkout-tour="submit" @click="handleSubmit"
           >
             <span>{{ submitting ? t('checkout.submitting') : t('checkout.submitButton') }}</span>
             <ArrowRight v-if="!submitting" class="h-4 w-4" />
@@ -297,6 +308,8 @@ import { ArrowRight, Check } from 'lucide-vue-next'
 import { pageAlertVariant, pageAlertToneClass } from '../../utils/alerts'
 import ImageCaptcha from '../../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../../components/captcha/TurnstileCaptcha.vue'
+import CheckoutTour from '../../components/checkout/CheckoutTour.vue'
+import CardSecretChoices from '../../components/checkout/CardSecretChoices.vue'
 import CheckoutManualForm from '../../components/checkout/CheckoutManualForm.vue'
 import EmptyState from '../../components/EmptyState.vue'
 import SmartImage from '../../components/SmartImage.vue'
@@ -311,8 +324,8 @@ import { useCheckout } from '../../composables/useCheckout'
 const { t } = useI18n()
 
 const {
-  userAuthStore, getLocalizedText, formatPrice, getImageUrl,
-  isBuyNowMode, cartItems, totalItems, cartItemKey, checkoutItemImage, itemSkuDisplay,
+  checkoutTourRef, userAuthStore, getLocalizedText, formatPrice, getImageUrl,
+  setCardSelection, isBuyNowMode, cartItems, totalItems, cartItemKey, checkoutItemImage, itemSkuDisplay,
   itemStockExceeded, itemStockHint,
   checkoutItemCurrency, checkoutItemPriceParts, checkoutItemOriginalPriceParts, checkoutItemHasPriceDiscount,
   manualFormProducts, manualFormData, submitAttempted, getManualFieldLabel, getManualFieldPlaceholder, manualFieldError,

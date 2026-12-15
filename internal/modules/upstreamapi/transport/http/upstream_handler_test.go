@@ -231,7 +231,7 @@ func TestCreateOrderPassesManualFormDataForAllFulfillmentTypes(t *testing.T) {
 				DownstreamRefs: formTestRefs{}, Settings: formTestSettings{},
 			}}
 			body, _ := json.Marshal(map[string]interface{}{
-				"sku_id": 19, "quantity": 1, "manual_form_data": map[string]interface{}{"x_handle": "fixture_user"},
+				"sku_id": 19, "quantity": 1, "card_secret_ids": []uint{31}, "manual_form_data": map[string]interface{}{"x_handle": "fixture_user"},
 			})
 			recorder := httptest.NewRecorder()
 			ctx, _ := gin.CreateTestContext(recorder)
@@ -242,6 +242,9 @@ func TestCreateOrderPassesManualFormDataForAllFulfillmentTypes(t *testing.T) {
 			handler.CreateOrder(ctx)
 			if recorder.Code != http.StatusOK {
 				t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
+			}
+			if len(orders.received.Items[0].CardSecretIDs) != 1 || orders.received.Items[0].CardSecretIDs[0] != 31 {
+				t.Fatal("selected IDs dropped")
 			}
 			if got := orders.received.ManualFormData["18"]["x_handle"]; got != "fixture_user" {
 				t.Fatalf("manual form data dropped for %s: %#v", kind, orders.received.ManualFormData)
@@ -264,6 +267,9 @@ func (existingRefs) GetByCredentialAndDownstreamNo(uint, string) (*downstreamcal
 
 // 余额不足导致旧单被取消后，下游用同一单号重试必须真正重新下单，而不是拿回已取消的旧单。
 func TestCreateOrderRecreatesWhenSameDownstreamNoWasCanceled(t *testing.T) {
+	original := acquireDownstreamOrderLock
+	acquireDownstreamOrderLock = func(context.Context, string, time.Duration) (func(), error) { return func() {}, nil }
+	t.Cleanup(func() { acquireDownstreamOrderLock = original })
 	gin.SetMode(gin.TestMode)
 	orders := &canceledRefOrders{}
 	handler := &Handler{Dependencies: Dependencies{
@@ -505,6 +511,9 @@ func TestCreateOrderConcurrentSameDownstreamNoCreatesOnce(t *testing.T) {
 
 // 引用写入失败时必须停在扣款之前，并取消刚创建的订单。
 func TestCreateOrderStopsBeforePaymentWhenRefCreateFails(t *testing.T) {
+	original := acquireDownstreamOrderLock
+	acquireDownstreamOrderLock = func(context.Context, string, time.Duration) (func(), error) { return func() {}, nil }
+	t.Cleanup(func() { acquireDownstreamOrderLock = original })
 	gin.SetMode(gin.TestMode)
 	orders := &idempotencyOrders{}
 	payments := &countingPayments{}
@@ -520,5 +529,38 @@ func TestCreateOrderStopsBeforePaymentWhenRefCreateFails(t *testing.T) {
 	}
 	if payments.calls.Load() != 0 || orders.canceled != 1 {
 		t.Fatalf("want 0 payments and 1 canceled order, got %d payments and %d canceled", payments.calls.Load(), orders.canceled)
+	}
+}
+
+func TestCreateOrderRejectsUnavailableLockBeforeAnyWrite(t *testing.T) {
+	original := acquireDownstreamOrderLock
+	acquireDownstreamOrderLock = func(context.Context, string, time.Duration) (func(), error) {
+		return nil, errors.New("Redis unavailable")
+	}
+	t.Cleanup(func() { acquireDownstreamOrderLock = original })
+	orders := &idempotencyOrders{}
+	payments := &countingPayments{}
+	handler := &Handler{Dependencies: Dependencies{Orders: orders, Payments: payments}}
+	response := postDownstreamOrder(handler, "REQUIRED-REDIS")
+	if response.Code != http.StatusConflict || orders.created != 0 || payments.calls.Load() != 0 {
+		t.Fatalf("status=%d orders=%d payments=%d", response.Code, orders.created, payments.calls.Load())
+	}
+}
+
+type failedLookupRefs struct{ formTestRefs }
+
+func (failedLookupRefs) GetByCredentialAndDownstreamNo(uint, string) (*downstreamcallbackdomain.OrderRef, error) {
+	return nil, errors.New("database unavailable")
+}
+func TestCreateOrderStopsWhenIdempotencyLookupFails(t *testing.T) {
+	original := acquireDownstreamOrderLock
+	acquireDownstreamOrderLock = func(context.Context, string, time.Duration) (func(), error) { return func() {}, nil }
+	t.Cleanup(func() { acquireDownstreamOrderLock = original })
+	orders := &idempotencyOrders{}
+	payments := &countingPayments{}
+	h := &Handler{Dependencies: Dependencies{Orders: orders, Payments: payments, DownstreamRefs: failedLookupRefs{}}}
+	r := postDownstreamOrder(h, "LOOKUP-FAIL")
+	if r.Code != 500 || orders.created != 0 || payments.calls.Load() != 0 {
+		t.Fatalf("unsafe failure: %d %s", r.Code, r.Body.String())
 	}
 }

@@ -9,6 +9,7 @@ import (
 )
 
 type channelOrderItemRequest struct {
+	CardSecretIDs   []uint `json:"card_secret_ids"`
 	ProductID       uint   `json:"product_id"`
 	SKUID           uint   `json:"sku_id"`
 	Quantity        int    `json:"quantity"`
@@ -32,6 +33,7 @@ type previewOrderRequest struct {
 }
 
 type createOrderRequest struct {
+	CardSecretIDs  []uint                    `json:"card_secret_ids"`
 	ChannelUserID  string                    `json:"channel_user_id"`
 	TelegramUserID string                    `json:"telegram_user_id"`
 	Username       string                    `json:"username"`
@@ -106,7 +108,7 @@ func (h *Handler) CreateOrder(c *gin.Context) {
 		return
 	}
 
-	items, err := buildChannelOrderItems(req.Items, req.ProductID, req.SKUID, req.Quantity)
+	items, err := buildChannelOrderItems(req.Items, req.ProductID, req.SKUID, req.Quantity, req.CardSecretIDs)
 	if err != nil {
 		respondChannelError(c, 400, response.CodeBadRequest, "validation_error", "error.bad_request", nil)
 		return
@@ -164,7 +166,7 @@ func (h *Handler) CreateOrder(c *gin.Context) {
 	})
 }
 
-func buildChannelOrderItems(items []channelOrderItemRequest, legacyProductID, legacySKUID uint, legacyQuantity int) ([]CreateOrderItem, error) {
+func buildChannelOrderItems(items []channelOrderItemRequest, legacyProductID, legacySKUID uint, legacyQuantity int, legacyIDs ...[]uint) ([]CreateOrderItem, error) {
 	if len(items) == 0 {
 		if legacyProductID == 0 || legacyQuantity <= 0 {
 			return nil, ErrInvalidOrderItem
@@ -174,6 +176,9 @@ func buildChannelOrderItems(items []channelOrderItemRequest, legacyProductID, le
 			SKUID:     legacySKUID,
 			Quantity:  legacyQuantity,
 		}}
+		if len(legacyIDs) > 0 {
+			items[0].CardSecretIDs = legacyIDs[0]
+		}
 	}
 
 	result := make([]CreateOrderItem, 0, len(items))

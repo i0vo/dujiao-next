@@ -3,7 +3,6 @@ package container
 import (
 	"errors"
 
-	"github.com/dujiao-next/internal/cache"
 	"github.com/dujiao-next/internal/config"
 	"github.com/dujiao-next/internal/constants"
 	"github.com/dujiao-next/internal/logger"
@@ -25,9 +24,6 @@ import (
 func NewContainer(cfg *config.Config) (*Container, error) {
 	if cfg == nil {
 		return nil, errors.New("container config is nil")
-	}
-	if err := cache.InitRedis(&cfg.Redis); err != nil {
-		logger.Warnw("provider_init_redis_failed", "error", err)
 	}
 
 	var queueClient *queue.Client

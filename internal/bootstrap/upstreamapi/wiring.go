@@ -3,7 +3,14 @@ package upstreamwiring
 import (
 	"errors"
 	"fmt"
+	"net/http"
 	"time"
+
+	"github.com/dujiao-next/internal/i18n"
+	cardsecrethttp "github.com/dujiao-next/internal/modules/cardsecret/transport/http"
+	"github.com/dujiao-next/internal/platform/http/ginutil"
+	"github.com/dujiao-next/internal/platform/http/response"
+	"github.com/gin-gonic/gin"
 
 	paymentapp "github.com/dujiao-next/internal/modules/payment/application"
 
@@ -25,6 +32,22 @@ import (
 // transport without leaking concrete implementations into transport.
 func NewHandler(c *container.Container) *upstreamtransport.Handler {
 	return upstreamtransport.New(upstreamtransport.Dependencies{
+		CardChoices: cardsecrethttp.PublicChoiceHandler(c.CardSecretService, func(ctx *gin.Context, data interface{}) {
+			payload := data.(gin.H)
+			payload["ok"] = true
+			ctx.JSON(http.StatusOK, payload)
+		}, func(ctx *gin.Context, code int, key string, err error) {
+			if err != nil {
+				ginutil.RequestLog(ctx).Errorw("card_choices_failed", "error", err)
+			}
+			status, errorCode := http.StatusInternalServerError, "internal_error"
+			if code == response.CodeBadRequest {
+				status, errorCode = http.StatusBadRequest, "bad_request"
+			} else if code == response.CodeNotFound {
+				status, errorCode = http.StatusNotFound, "product_unavailable"
+			}
+			ctx.JSON(status, gin.H{"ok": false, "error_code": errorCode, "error_message": i18n.T(i18n.ResolveLocale(ctx), key)})
+		}),
 		Categories:        c.CategoryRepo,
 		Products:          productServiceAdapter{products: c.ProductReadService},
 		Users:             c.UserStore,
@@ -72,7 +95,7 @@ func (a orderServiceAdapter) CreateOrder(input upstreamtransport.CreateOrderInpu
 	items := make([]orderapp.CreateOrderItem, 0, len(input.Items))
 	for _, item := range input.Items {
 		items = append(items, orderapp.CreateOrderItem{
-			ProductID: item.ProductID, SKUID: item.SKUID, Quantity: item.Quantity, FulfillmentType: item.FulfillmentType,
+			ProductID: item.ProductID, SKUID: item.SKUID, Quantity: item.Quantity, FulfillmentType: item.FulfillmentType, CardSecretIDs: item.CardSecretIDs,
 		})
 	}
 	order, err := a.orders.CreateOrder(orderapp.CreateOrderInput{

@@ -106,6 +106,13 @@ func (s *WriteService) Update(id string, input CreateProductInput) (*productdoma
 	if product.IsMapped {
 		fulfillmentType = constants.FulfillmentTypeUpstream
 	}
+	mode := productdomain.NormalizeCardSecretMode(product.CardSecretMode)
+	if input.CardSecretMode != "" && input.CardSecretMode != mode {
+		return nil, productcontract.ErrFulfillmentInvalid
+	}
+	if mode == productdomain.CardSecretModeSelectable && fulfillmentType != constants.FulfillmentTypeAuto {
+		return nil, productcontract.ErrFulfillmentInvalid
+	}
 	product.FulfillmentType = fulfillmentType
 	if fulfillmentType == constants.FulfillmentTypeManual {
 		normalizedSchemaJSON, err := manualform.NormalizeSchema(jsonmap.JSON(input.ManualFormSchemaJSON))

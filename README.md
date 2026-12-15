@@ -25,7 +25,7 @@ application: the Go backend, the customer storefront, and the admin panel.
 | --- | --- |
 | Backend | Go 1.26 · Gin · GORM · SQLite / PostgreSQL |
 | Auth | JWT (separate admin / user realms) · Casbin RBAC · TOTP 2FA |
-| Async | asynq on Redis (optional — the server runs without it) |
+| Async | asynq on Redis; Redis is required for all server modes |
 | Config | Viper (`config.yml`) |
 | Frontend | Vue 3 · Vite · TypeScript · Tailwind CSS v4 · pnpm 10 |
 | Admin UI | shadcn-vue / reka-ui |
@@ -234,6 +234,18 @@ development-only concern.
 > Use `pnpm` via corepack. `pnpm --dir X` does not read the `packageManager` field of the
 > target directory and will pick the wrong version — `cd` into the package first.
 
+## Selectable card inventory (Ping)
+
+When creating an automatically fulfilled product, choose **Default cards** (existing allocation behavior) or **Selectable cards**. The mode is fixed after creation to avoid mixing existing inventory and order snapshots.
+
+For selectable inventory, each manual entry or CSV `secret` cell must be `public information---private card information`. The first `---` separates the fields; both parts are required. Further separators remain in the private content. Existing products and cards retain the default mode.
+
+At checkout, buyers select the required number of entries from paginated public labels. Private content is never returned by the public list. Order creation validates product/SKU ownership and atomically reserves the selected rows. Cancellation/expiry releases them; restoration reserves the original IDs, and fulfillment never substitutes another account.
+
+The checkout uses compact responsive selection buttons. A centered welcome opens on the first selectable checkout in each tab session. Compact **Begin tour** buttons beside the checkout title and inside the card picker restart the same skippable, keyboard-accessible walkthrough. The title button stays available on empty checkouts and explains how to choose a product first. Later steps highlight their targets with directional popovers, adapting placement on phones; only the steps present on the page are included.
+
+After updating the backend, start it manually to apply the existing automatic schema migration. No manual database import is needed.
+
 ## Building the Full-Stack Binary
 
 ```bash
@@ -281,3 +293,35 @@ gateways and the like) outside it.
 ## Online Documentation
 
 - https://dujiao-next.com
+
+Public choice API example (only public labels are returned):
+
+```bash
+curl "http://localhost:8080/api/v1/public/card-choices?product_id=1&sku_id=1&page=1"
+```
+
+Include `"card_secret_ids": [123]` in the corresponding order item for a selectable product. The count must match the item quantity; the server validates and reserves these exact inventory rows.
+
+
+Redis must be enabled and reachable for `all`, `api`, and `worker` modes. Startup checks authentication and connectivity before assembling services. If the order lock is unavailable, keyed upstream order creation is rejected before any order or wallet write. The `admin` maintenance CLI remains usable for recovery without Redis.
+
+Channel and upstream product lists/details include `card_secret_mode` (`default` or `selectable`). Authenticated choice endpoints reuse the public inventory validation, return only available choices for an active product/SKU, and never include delivery secrets:
+
+| API | Choices | Create/preview selection |
+| --- | --- | --- |
+| Channel | `GET /api/v1/channel/card-choices?product_id=1&sku_id=1&page=1` | `items[].card_secret_ids` on `/channel/orders` and `/channel/orders/preview`; the legacy single-product create body also accepts top-level `card_secret_ids` |
+| Upstream | `GET /api/v1/upstream/card-choices?product_id=1&sku_id=1&page=1` | top-level `card_secret_ids` on `/upstream/orders` |
+
+Each page contains up to 50 choices (`id`, `sku_id`, `public_info`) plus `total`. Channel responses retain the `status_code`/`data` envelope; upstream responses use top-level `ok`, `items`, and `total`. The IDs belong to the inventory of the API server; they are not portable between sites. Unavailable or mismatched choices are rejected during atomic reservation. Quantity mismatches, zero IDs, and duplicate IDs are invalid parameters, including for channel preview. Default-mode requests remain unchanged.
+
+Example upstream create body (IDs must come from the choice endpoint):
+
+```json
+{"sku_id":1,"quantity":2,"card_secret_ids":[123,124],"downstream_order_no":"your-unique-order-no"}
+```
+
+Authenticated choice query (set the credential and fresh timestamp/signature first; see `internal/upstream/signer.go`). Sign the path without the query string, with method `GET` and an empty body:
+
+```powershell
+curl.exe "http://localhost:8080/api/v1/upstream/card-choices?product_id=1&sku_id=1&page=1" -H "Dujiao-Next-Api-Key: $env:API_KEY" -H "Dujiao-Next-Timestamp: $env:TIMESTAMP" -H "Dujiao-Next-Signature: $env:SIGNATURE"
+```

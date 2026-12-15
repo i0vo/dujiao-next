@@ -157,6 +157,7 @@ const handleImport = async () => {
       <form class="space-y-4" @submit.prevent="handleBatchCreate">
         <div>
           <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.cardSecrets.secretsLabel') }} *</label>
+          <p class="text-xs text-muted-foreground">{{ t('cardModes.importHint') }}</p>
           <Textarea v-model="batchForm.secrets" rows="6" :placeholder="t('admin.cardSecrets.secretsPlaceholder')" />
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">

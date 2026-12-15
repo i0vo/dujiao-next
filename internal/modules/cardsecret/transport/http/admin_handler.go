@@ -2,6 +2,8 @@ package cardsecrethttp
 
 import (
 	"errors"
+	"fmt"
+	"github.com/dujiao-next/internal/i18n"
 	"strconv"
 	"strings"
 	"time"
@@ -140,6 +142,10 @@ func (h *AdminHandler) CreateCardSecretBatch(c *gin.Context) {
 			ginutil.RespondError(c, response.CodeBadRequest, "error.card_secret_invalid", nil)
 		case errors.Is(err, cardsecretapp.ErrProductSKUInvalid):
 			ginutil.RespondError(c, response.CodeBadRequest, "error.card_secret_invalid", nil)
+		case isSelectableFormatError(err):
+			var formatErr *cardsecretapp.SelectableFormatError
+			errors.As(err, &formatErr)
+			ginutil.RespondErrorWithMsg(c, response.CodeBadRequest, fmt.Sprintf(i18n.T(i18n.ResolveLocale(c), "error.card_secret_selectable_format"), formatErr.Line), nil)
 		case errors.Is(err, cardsecretapp.ErrInvalid):
 			ginutil.RespondError(c, response.CodeBadRequest, "error.card_secret_invalid", nil)
 		case errors.Is(err, cardsecretapp.ErrProductNotFound):
@@ -205,6 +211,10 @@ func (h *AdminHandler) ImportCardSecretCSV(c *gin.Context) {
 			ginutil.RespondError(c, response.CodeBadRequest, "error.card_secret_invalid", nil)
 		case errors.Is(err, cardsecretapp.ErrProductSKUInvalid):
 			ginutil.RespondError(c, response.CodeBadRequest, "error.card_secret_invalid", nil)
+		case isSelectableFormatError(err):
+			var formatErr *cardsecretapp.SelectableFormatError
+			errors.As(err, &formatErr)
+			ginutil.RespondErrorWithMsg(c, response.CodeBadRequest, fmt.Sprintf(i18n.T(i18n.ResolveLocale(c), "error.card_secret_selectable_format"), formatErr.Line), nil)
 		case errors.Is(err, cardsecretapp.ErrInvalid):
 			ginutil.RespondError(c, response.CodeBadRequest, "error.card_secret_invalid", nil)
 		case errors.Is(err, cardsecretapp.ErrProductNotFound):
@@ -323,6 +333,10 @@ func (h *AdminHandler) UpdateCardSecret(c *gin.Context) {
 		switch {
 		case errors.Is(err, cardsecretapp.ErrNotFound):
 			ginutil.RespondError(c, response.CodeNotFound, "error.card_secret_not_found", nil)
+		case isSelectableFormatError(err):
+			var formatErr *cardsecretapp.SelectableFormatError
+			errors.As(err, &formatErr)
+			ginutil.RespondErrorWithMsg(c, response.CodeBadRequest, fmt.Sprintf(i18n.T(i18n.ResolveLocale(c), "error.card_secret_selectable_format"), formatErr.Line), nil)
 		case errors.Is(err, cardsecretapp.ErrInvalid):
 			ginutil.RespondError(c, response.CodeBadRequest, "error.card_secret_invalid", nil)
 		case errors.Is(err, cardsecretapp.ErrUpdateFailed):
@@ -531,4 +545,9 @@ func (h *AdminHandler) GetCardSecretTemplate(c *gin.Context) {
 	c.Header("Content-Type", "text/csv; charset=utf-8")
 	c.Header("Content-Disposition", "attachment; filename=\"card-secrets-template.csv\"")
 	c.String(200, content)
+}
+
+func isSelectableFormatError(err error) bool {
+	var target *cardsecretapp.SelectableFormatError
+	return errors.As(err, &target)
 }

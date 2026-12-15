@@ -1091,7 +1091,7 @@ onMounted(async () => {
                 <TableCell class="px-4 py-3">
                   <IdCell :value="secret.id" />
                 </TableCell>
-                <TableCell class="min-w-[100px] break-all px-4 py-3 font-mono text-xs text-muted-foreground">{{ secret.secret }}</TableCell>
+                <TableCell class="min-w-[100px] break-all px-4 py-3 font-mono text-xs text-muted-foreground"><span class="block font-sans text-muted-foreground">{{ t(secret.card_secret_mode === 'selectable' ? 'cardModes.selectable' : 'cardModes.default') }}</span><span v-if="secret.public_info" class="block text-foreground">{{ secret.public_info }}</span>{{ secret.secret }}</TableCell>
                 <TableCell class="min-w-[100px] px-4 py-3 text-xs text-muted-foreground">
                   <a
                     v-if="secret.product_id"

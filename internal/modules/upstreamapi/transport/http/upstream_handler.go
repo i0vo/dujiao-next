@@ -49,6 +49,7 @@ var (
 )
 
 type CreateOrderItem struct {
+	CardSecretIDs   []uint
 	ProductID       uint
 	SKUID           uint
 	Quantity        int
@@ -149,6 +150,7 @@ type SecretDecrypter interface {
 }
 
 type Dependencies struct {
+	CardChoices       gin.HandlerFunc
 	Categories        CategoryRepository
 	Products          ProductService
 	Users             UserRepository

@@ -3,6 +3,7 @@ import { api } from './client'
 export const productAPI = {
     list: (params?: any) => api.get('/public/products', { params }),
     detail: (slug: string) => api.get(`/public/products/${slug}`),
+    cardChoices: (productId: number, skuId: number, page: number) => api.get('/public/card-choices', { params: { product_id: productId, sku_id: skuId, page } }),
 }
 
 export const postAPI = {

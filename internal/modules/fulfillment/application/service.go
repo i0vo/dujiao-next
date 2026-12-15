@@ -291,6 +291,20 @@ func (s *Service) CreateAuto(orderID uint) (*fulfillmentdomain.Fulfillment, erro
 				reservedByKey[key] = cachedReserved[take:]
 			}
 
+			if item.CardSecretMode == "selectable" {
+				if len(selected) != item.Quantity || len(item.CardSecretIDs) != item.Quantity {
+					return ErrCardSecretInsufficient
+				}
+				expected := make(map[uint]bool, len(item.CardSecretIDs))
+				for _, id := range item.CardSecretIDs {
+					expected[id] = true
+				}
+				for _, row := range selected {
+					if !expected[row.ID] || row.CardSecretMode != "selectable" {
+						return ErrCardSecretInsufficient
+					}
+				}
+			}
 			if len(selected) < item.Quantity {
 				need := item.Quantity - len(selected)
 				availableRows, err := secretRepo.ListAvailableByProduct(item.ProductID, item.SKUID, need)
@@ -309,7 +323,7 @@ func (s *Service) CreateAuto(orderID uint) (*fulfillmentdomain.Fulfillment, erro
 		secretLines := make([]string, 0, len(secrets))
 		for _, secret := range secrets {
 			ids = append(ids, secret.ID)
-			secretLines = append(secretLines, secret.Secret)
+			secretLines = append(secretLines, secret.DeliveryContent())
 		}
 
 		affected, err := secretRepo.MarkUsed(ids, orderID, now)

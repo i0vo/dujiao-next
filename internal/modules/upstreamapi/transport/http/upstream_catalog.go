@@ -32,6 +32,7 @@ type upstreamCategory struct {
 
 // upstreamProduct 上游商品响应格式
 type upstreamProduct struct {
+	CardSecretMode   string                            `json:"card_secret_mode"`
 	ID               uint                              `json:"id"`
 	Slug             string                            `json:"slug"`
 	SeoMeta          jsonmap.JSON                      `json:"seo_meta"`
@@ -323,6 +324,7 @@ func (h *Handler) toUpstreamProductWithMemberPrice(p productdomain.Product, pric
 	}
 
 	result := upstreamProduct{
+		CardSecretMode:   productdomain.NormalizeCardSecretMode(p.CardSecretMode),
 		ID:               p.ID,
 		Slug:             p.Slug,
 		SeoMeta:          p.SeoMetaJSON,

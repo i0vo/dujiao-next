@@ -646,3 +646,31 @@ func TestGetPaymentChannelsFiltersByUserEligibility(t *testing.T) {
 		}
 	}
 }
+
+func TestChannelSelectableItemsAndLegacyIDs(t *testing.T) {
+	for _, body := range []string{
+		`{"items":[{"product_id":1,"sku_id":2,"quantity":2,"card_secret_ids":[31,32]}]}`,
+		`{"product_id":1,"sku_id":2,"quantity":2,"card_secret_ids":[31,32]}`,
+	} {
+		var req createOrderRequest
+		if err := json.Unmarshal([]byte(body), &req); err != nil {
+			t.Fatal(err)
+		}
+		items, err := buildChannelOrderItems(req.Items, req.ProductID, req.SKUID, req.Quantity, req.CardSecretIDs)
+		if err != nil || len(items) != 1 || len(items[0].CardSecretIDs) != 2 || items[0].CardSecretIDs[1] != 32 {
+			t.Fatalf("IDs dropped: %+v %v", items, err)
+		}
+	}
+	var preview previewOrderRequest
+	if err := json.Unmarshal([]byte(`{"items":[{"product_id":1,"sku_id":2,"quantity":1,"card_secret_ids":[31]}]}`), &preview); err != nil {
+		t.Fatal(err)
+	}
+	items, err := buildChannelOrderItems(preview.Items, 0, 0, 0)
+	if err != nil || len(items[0].CardSecretIDs) != 1 {
+		t.Fatalf("preview IDs dropped: %+v %v", items, err)
+	}
+	items, err = buildChannelOrderItems(nil, 1, 2, 1)
+	if err != nil || len(items[0].CardSecretIDs) != 0 {
+		t.Fatal("default compatibility changed")
+	}
+}

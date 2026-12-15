@@ -10,6 +10,8 @@ import (
 
 // OrderItem 订单项表
 type OrderItem struct {
+	CardSecretMode               string            `gorm:"type:varchar(20);not null;default:default" json:"card_secret_mode"`
+	CardSecretIDs                jsonslice.Uints   `gorm:"type:json" json:"-"`
 	ID                           uint              `gorm:"primarykey" json:"id"`                                                   // 主键
 	OrderID                      uint              `gorm:"index;not null" json:"order_id"`                                         // 订单ID
 	ProductID                    uint              `gorm:"index;not null" json:"product_id"`                                       // 商品ID

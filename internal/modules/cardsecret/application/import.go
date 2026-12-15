@@ -4,6 +4,7 @@ import (
 	"encoding/csv"
 	"errors"
 	"fmt"
+	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
 	"io"
 	"math/rand"
 	"mime/multipart"
@@ -66,6 +67,19 @@ func (s *Service) CreateCardSecretBatch(input CreateCardSecretBatchInput) (*card
 		source = constants.CardSecretSourceManual
 	}
 
+	mode := productdomain.NormalizeCardSecretMode(product.CardSecretMode)
+	parsed := make([]cardsecretdomain.Secret, 0, len(normalized))
+	for i, value := range normalized {
+		row := cardsecretdomain.Secret{CardSecretMode: mode, Secret: value}
+		if mode == productdomain.CardSecretModeSelectable {
+			public, private, err := cardsecretdomain.ParseSelectable(value)
+			if err != nil {
+				return nil, 0, &SelectableFormatError{Line: i + 1}
+			}
+			row.PublicInfo, row.Secret = public, private
+		}
+		parsed = append(parsed, row)
+	}
 	now := time.Now()
 	batch := &cardsecretdomain.Batch{
 		ProductID:  input.ProductID,
@@ -89,15 +103,17 @@ func (s *Service) CreateCardSecretBatch(input CreateCardSecretBatchInput) (*card
 			return ErrBatchCreateFailed
 		}
 		items := make([]cardsecretdomain.Secret, 0, len(normalized))
-		for _, secret := range normalized {
+		for _, secret := range parsed {
 			items = append(items, cardsecretdomain.Secret{
-				ProductID: input.ProductID,
-				SKUID:     sku.ID,
-				BatchID:   &batch.ID,
-				Secret:    secret,
-				Status:    cardsecretdomain.StatusAvailable,
-				CreatedAt: now,
-				UpdatedAt: now,
+				ProductID:      input.ProductID,
+				SKUID:          sku.ID,
+				BatchID:        &batch.ID,
+				Secret:         secret.Secret,
+				PublicInfo:     secret.PublicInfo,
+				CardSecretMode: secret.CardSecretMode,
+				Status:         cardsecretdomain.StatusAvailable,
+				CreatedAt:      now,
+				UpdatedAt:      now,
 			})
 		}
 		if err := secretRepo.CreateBatch(items); err != nil {

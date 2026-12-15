@@ -147,6 +147,7 @@ export const refreshCartStockSnapshots = async (cartStore: CartStoreLike) => {
       skuStockSnapshotAt: new Date().toISOString(),
       minPurchaseQuantity: normalizeOptionalLimitNumber(product?.min_purchase_quantity),
       maxPurchaseQuantity: normalizeOptionalLimitNumber(product?.max_purchase_quantity),
+      cardSecretMode: String(product?.card_secret_mode || 'default'),
       fulfillmentType: String(product?.fulfillment_type || item.fulfillmentType || ''),
       manualFormSchema: product?.manual_form_schema || {},
     })

@@ -4,6 +4,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 interface TurnstileRenderOptions {
   sitekey: string
   theme?: 'auto' | 'light' | 'dark'
+  size?: 'normal' | 'flexible' | 'compact'
   callback?: (token: string) => void
   'expired-callback'?: () => void
   'error-callback'?: () => void
@@ -24,6 +25,7 @@ declare global {
 const props = defineProps<{
   modelValue?: string
   siteKey: string
+  size?: TurnstileRenderOptions['size']
 }>()
 
 const emit = defineEmits<{
@@ -76,6 +78,8 @@ const renderWidget = async () => {
   widgetID.value = window.turnstile.render(containerRef.value, {
     sitekey: props.siteKey,
     theme: 'auto',
+    // custom: Allow checkout to align the widget with the payment section.
+    size: props.size ?? 'normal',
     callback: (token: string) => emit('update:modelValue', token || ''),
     'expired-callback': () => emit('update:modelValue', ''),
     'error-callback': () => emit('update:modelValue', ''),
@@ -90,7 +94,7 @@ const reset = () => {
 }
 
 watch(
-  () => props.siteKey,
+  () => [props.siteKey, props.size],
   () => {
     renderWidget().catch(() => {
       emit('update:modelValue', '')

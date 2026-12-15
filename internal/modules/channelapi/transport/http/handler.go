@@ -5,23 +5,17 @@ import (
 	"errors"
 	"time"
 
-	paymentdomain "github.com/dujiao-next/internal/modules/payment/domain"
-
-	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
-
-	mappingdomain "github.com/dujiao-next/internal/modules/catalog/mapping/domain"
-
-	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
-
 	categorydomain "github.com/dujiao-next/internal/modules/catalog/category/domain"
-
-	userdomain "github.com/dujiao-next/internal/modules/identity/user/domain"
-
+	mappingdomain "github.com/dujiao-next/internal/modules/catalog/mapping/domain"
+	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
 	externalidentitydomain "github.com/dujiao-next/internal/modules/identity/externalidentity/domain"
+	userdomain "github.com/dujiao-next/internal/modules/identity/user/domain"
 	memberlevelapp "github.com/dujiao-next/internal/modules/memberlevel/application"
+	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
+	paymentdomain "github.com/dujiao-next/internal/modules/payment/domain"
 	"github.com/dujiao-next/internal/shared/jsonmap"
 	"github.com/dujiao-next/internal/shared/money"
-
+	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 )
 
@@ -78,6 +72,7 @@ type BindTelegramIdentityInput struct {
 }
 
 type CreateOrderItem struct {
+	CardSecretIDs   []uint
 	ProductID       uint
 	SKUID           uint
 	Quantity        int
@@ -215,6 +210,7 @@ type PaymentStoresitory interface {
 }
 
 type Dependencies struct {
+	CardChoices        gin.HandlerFunc
 	CategoryService    CategoryService
 	CategoryRepo       CategoryRepository
 	ProductService     ProductService

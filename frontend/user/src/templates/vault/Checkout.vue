@@ -9,7 +9,10 @@
     </nav>
 
     <header class="mb-5 mt-2">
-      <h1 class="mb-1.5 text-[32px] font-extrabold">{{ t('checkout.title') }}</h1>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 class="mb-1.5 text-[32px] font-extrabold">{{ t('checkout.title') }}</h1>
+            <CheckoutTour ref="checkoutTourRef" :has-items="cartItems.length > 0" :auto-start="cartItems.some(row => row.cardSecretMode === 'selectable')" />
+          </div>
       <p class="text-muted-foreground">{{ t('checkout.subtitle') }}</p>
     </header>
 
@@ -25,7 +28,7 @@
     <div v-else class="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div class="grid min-w-0 gap-[18px]">
         <!-- 商品确认 -->
-        <section class="rounded-xl border bg-card p-5">
+        <section data-checkout-tour="items" class="rounded-xl border bg-card p-5">
           <h2 class="mb-3.5 text-lg font-bold">{{ t('checkout.itemsTitle') }}</h2>
           <div class="grid gap-3">
             <div
@@ -57,7 +60,15 @@
         </section>
 
         <!-- 自定义表单（复用） -->
-        <CheckoutManualForm
+        <CardSecretChoices
+            v-for="item in cartItems.filter(row => row.cardSecretMode !== 'default')"
+            :key="cartItemKey(item)"
+            :item="item"
+            :title="getLocalizedText(item.title)"
+            @tour="checkoutTourRef?.start()"
+            @change="(ids, valid) => setCardSelection(item, ids, valid)"
+          />
+          <CheckoutManualForm
           v-if="manualFormProducts.length"
           :manual-form-products="manualFormProducts"
           v-model="manualFormData"
@@ -74,7 +85,7 @@
         </section>
 
         <!-- 下单方式 -->
-        <section v-if="!userAuthStore.isAuthenticated" class="rounded-xl border bg-card p-5">
+        <section data-checkout-tour="contact" v-if="!userAuthStore.isAuthenticated" class="rounded-xl border bg-card p-5">
           <h2 class="mb-3.5 text-lg font-bold">{{ t('checkout.modeTitle') }}</h2>
           <div class="mb-3.5 flex flex-wrap gap-2.5">
             <Button type="button" size="sm" class="rounded-full" :variant="checkoutMode === 'guest' ? 'default' : 'outline'" @click="checkoutMode = 'guest'">{{ t('checkout.guestPurchase') }}</Button>
@@ -137,7 +148,7 @@
         <div v-if="checkoutAlert" class="mt-3.5 rounded-sm px-3 py-2.5 text-[13px] font-semibold" :class="checkoutAlert.level === 'error' ? 'bg-destructive/10 text-destructive' : 'bg-warning/10 text-warning'">{{ checkoutAlert.message }}</div>
 
         <!-- 支付方式 -->
-        <div class="my-[18px] border-t pt-4">
+        <div data-checkout-tour="payment" class="my-[18px] border-t pt-4">
           <h3 class="mb-3 text-sm font-bold">{{ t('checkout.paymentMethod') }}</h3>
 
           <div v-if="showBalanceOption" class="mb-3 rounded-sm border bg-secondary p-3.5">
@@ -190,7 +201,7 @@
           <div v-if="!requiresOnlineChannel" class="text-[13px] text-[color:var(--teal-strong)]">{{ t('checkout.walletCoversAll') }}</div>
         </div>
 
-        <Button class="h-11 w-full rounded-full font-bold" :disabled="!canSubmit" @click="handleSubmit">
+        <Button class="h-11 w-full rounded-full font-bold" :disabled="!canSubmit" data-checkout-tour="submit" @click="handleSubmit">
           {{ submitting ? t('checkout.submitting') : t('checkout.submitButton') }}
         </Button>
       </aside>
@@ -205,6 +216,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import ImageCaptcha from '../../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../../components/captcha/TurnstileCaptcha.vue'
+import CheckoutTour from '../../components/checkout/CheckoutTour.vue'
+import CardSecretChoices from '../../components/checkout/CardSecretChoices.vue'
 import CheckoutManualForm from '../../components/checkout/CheckoutManualForm.vue'
 import VaultCheckoutSteps from './components/VaultCheckoutSteps.vue'
 import { useCheckout } from '../../composables/useCheckout'
@@ -212,8 +225,8 @@ import { useCheckout } from '../../composables/useCheckout'
 const { t } = useI18n()
 
 const {
-  userAuthStore, getLocalizedText, formatPrice, getImageUrl,
-  isBuyNowMode, cartItems, totalItems, cartItemKey, checkoutItemImage, itemSkuDisplay,
+  checkoutTourRef, userAuthStore, getLocalizedText, formatPrice, getImageUrl,
+  setCardSelection, isBuyNowMode, cartItems, totalItems, cartItemKey, checkoutItemImage, itemSkuDisplay,
   itemStockExceeded, itemStockHint,
   checkoutItemCurrency, checkoutItemPriceParts, checkoutItemOriginalPriceParts, checkoutItemHasPriceDiscount,
   manualFormProducts, manualFormData, submitAttempted, getManualFieldLabel, getManualFieldPlaceholder, manualFieldError,

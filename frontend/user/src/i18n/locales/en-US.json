@@ -1,4 +1,53 @@
 {
+  "checkoutTour": {
+    "start": "Begin tour",
+    "progress": "{current} / {total}",
+    "close": "Close tour",
+    "skip": "Skip",
+    "previous": "Previous step",
+    "next": "Next",
+    "finish": "Got it",
+    "items": {
+        "title": "Review your items",
+        "description": "Check the product, variant and quantity."
+    },
+    "cards": {
+        "title": "Pick your accounts",
+        "description": "Tap an option to select it. Choose the required quantity; tap again to deselect."
+    },
+    "contact": {
+        "title": "Save your order details",
+        "description": "Enter an email and lookup password to retrieve your order and credentials after payment."
+    },
+    "payment": {
+        "title": "Choose how to pay",
+        "description": "Select an available payment method and check the total. Complete verification here if required."
+    },
+    "submit": {
+        "title": "Confirm your order",
+        "description": "Submit when your selections are complete. Full credentials are available after successful payment."
+    },
+    "begin": "Show me how",
+    "welcome": {
+        "title": "A quick guide to checkout",
+        "description": "Review your items, pick your accounts and complete checkout. You can skip at any time without losing your selections."
+    },
+    "empty": {
+        "title": "Choose a product first",
+        "description": "Add a product to your cart or select Buy now on its page, then follow the tour to complete checkout."
+    }
+},
+  "cardChoices": {
+  "available": "{count} available",
+  "title": "Choose your cards",
+  "hint": "{selected} / {count} selected",
+  "deliveryHint": "View credentials after payment",
+  "loadFailed": "Could not load available cards",
+  "refresh": "Refresh list",
+  "empty": "No cards available",
+  "previous": "Previous",
+  "next": "Next"
+},
   "common": {
     "siteName": "Dujiao-Next",
     "loading": "Loading...",

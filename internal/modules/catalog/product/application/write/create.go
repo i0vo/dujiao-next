@@ -49,6 +49,10 @@ func (s *WriteService) Create(input CreateProductInput) (*productdomain.Product,
 		return nil, productcontract.ErrFulfillmentInvalid
 	}
 
+	mode := productdomain.NormalizeCardSecretMode(input.CardSecretMode)
+	if mode == "" || (mode == productdomain.CardSecretModeSelectable && fulfillmentType != constants.FulfillmentTypeAuto) {
+		return nil, productcontract.ErrFulfillmentInvalid
+	}
 	priceAmount := input.PriceAmount.Round(2)
 	if len(input.SKUs) == 0 && priceAmount.LessThanOrEqual(decimal.Zero) {
 		return nil, productcontract.ErrProductPriceInvalid
@@ -102,6 +106,7 @@ func (s *WriteService) Create(input CreateProductInput) (*productdomain.Product,
 
 	product := productdomain.Product{
 		CategoryID:           input.CategoryID,
+		CardSecretMode:       mode,
 		Slug:                 input.Slug,
 		SeoMetaJSON:          jsonmap.JSON(input.SeoMetaJSON),
 		TitleJSON:            jsonmap.JSON(input.TitleJSON),

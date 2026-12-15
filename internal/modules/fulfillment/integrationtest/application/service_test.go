@@ -237,3 +237,58 @@ func TestFulfillmentRejectedWhenRefundCommitsBeforeDeliveryTransaction(t *testin
 		})
 	}
 }
+
+// custom: A paid selectable order must deliver the exact reservation, without fallback.
+func TestSelectableFulfillmentUsesExactReservation(t *testing.T) {
+	for _, scenario := range []string{"selected", "missing", "wrong", "unpaid"} {
+		t.Run(scenario, func(t *testing.T) {
+			db := setupFulfillmentServiceTestDB(t)
+			order := &orderdomain.Order{OrderNo: "SELECT-" + scenario, UserID: 1, Status: constants.OrderStatusPaid, Currency: "CNY"}
+			if scenario == "unpaid" {
+				order.Status = constants.OrderStatusPendingPayment
+			}
+			if err := db.Create(order).Error; err != nil {
+				t.Fatal(err)
+			}
+			available := &cardsecretdomain.Secret{ProductID: 100, SKUID: 1001, CardSecretMode: "selectable", PublicInfo: "other-account", Secret: "other-password", Status: cardsecretdomain.StatusAvailable}
+			if err := db.Create(available).Error; err != nil {
+				t.Fatal(err)
+			}
+			chosen := &cardsecretdomain.Secret{ProductID: 100, SKUID: 1001, CardSecretMode: "selectable", PublicInfo: "chosen-account", Secret: "chosen-password", Status: cardsecretdomain.StatusReserved, OrderID: &order.ID}
+			if scenario == "missing" {
+				chosen.Status = cardsecretdomain.StatusAvailable
+				chosen.OrderID = nil
+			}
+			if err := db.Create(chosen).Error; err != nil {
+				t.Fatal(err)
+			}
+			item := &orderdomain.OrderItem{OrderID: order.ID, ProductID: 100, SKUID: 1001, Quantity: 1, TitleJSON: jsonmap.JSON{"en-US": "Selectable"}, FulfillmentType: constants.FulfillmentTypeAuto, CardSecretMode: "selectable"}
+			item.CardSecretIDs = append(item.CardSecretIDs, chosen.ID)
+			if scenario == "wrong" {
+				item.CardSecretIDs[0] = available.ID
+			}
+			if err := db.Create(item).Error; err != nil {
+				t.Fatal(err)
+			}
+			svc := New(Options{OrderStore: ordergormstore.New(db, "test-guest-credential-secret-with-32-bytes"), FulfillmentStore: fulfillmentgormstore.New(db)})
+			result, err := svc.CreateAuto(order.ID)
+			if scenario == "selected" {
+				if err != nil || result == nil {
+					t.Fatalf("selected delivery: %v", err)
+				}
+				if !strings.Contains(result.Payload, "chosen-account---chosen-password") || strings.Contains(result.Payload, "other-password") {
+					t.Fatalf("unexpected payload: %s", result.Payload)
+				}
+			} else if err == nil {
+				t.Fatalf("%s must fail without revealing secrets: %+v", scenario, result)
+			}
+			var after cardsecretdomain.Secret
+			if err := db.First(&after, available.ID).Error; err != nil {
+				t.Fatal(err)
+			}
+			if after.Status != cardsecretdomain.StatusAvailable {
+				t.Fatal("unselected inventory was consumed")
+			}
+		})
+	}
+}

@@ -458,6 +458,7 @@ func mapServiceOrderItems(items []ordertransport.CreateOrderItem) []orderapp.Cre
 		out = append(out, orderapp.CreateOrderItem{
 			ProductID:       item.ProductID,
 			SKUID:           item.SKUID,
+			CardSecretIDs:   item.CardSecretIDs,
 			Quantity:        item.Quantity,
 			FulfillmentType: item.FulfillmentType,
 		})

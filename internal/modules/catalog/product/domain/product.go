@@ -11,6 +11,7 @@ import (
 
 // Product 商品表
 type Product struct {
+	CardSecretMode       string              `gorm:"type:varchar(20);not null;default:default" json:"card_secret_mode"`
 	ID                   uint                `gorm:"primarykey" json:"id"`                                                // 主键
 	CategoryID           uint                `gorm:"not null;index" json:"category_id"`                                   // 分类ID
 	Slug                 string              `gorm:"uniqueIndex;not null" json:"slug"`                                    // 唯一标识
@@ -54,4 +55,20 @@ type Product struct {
 // TableName 指定表名
 func (Product) TableName() string {
 	return "products"
+}
+
+// custom: Default stock is allocated automatically; selectable stock is chosen by the buyer.
+const (
+	CardSecretModeDefault    = "default"
+	CardSecretModeSelectable = "selectable"
+)
+
+func NormalizeCardSecretMode(mode string) string {
+	if mode == "" {
+		return CardSecretModeDefault
+	}
+	if mode == CardSecretModeDefault || mode == CardSecretModeSelectable {
+		return mode
+	}
+	return ""
 }

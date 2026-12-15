@@ -14,6 +14,7 @@ func RegisterRoutes(channel gin.IRoutes, handler *Handler) {
 	channel.GET("/catalog/products", handler.GetProducts)
 	channel.GET("/catalog/products/:id", handler.GetProductDetail)
 	channel.POST("/orders/preview", handler.PreviewOrder)
+	channel.GET("/card-choices", handler.CardChoices)
 	channel.POST("/orders", handler.CreateOrder)
 	channel.GET("/orders", handler.ListOrders)
 	channel.GET("/orders/by-order-no/:order_no", handler.GetOrderByOrderNo)

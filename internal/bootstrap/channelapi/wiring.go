@@ -3,6 +3,13 @@ package channelwiring
 import (
 	"errors"
 	"fmt"
+	"net/http"
+
+	"github.com/dujiao-next/internal/i18n"
+	cardsecrethttp "github.com/dujiao-next/internal/modules/cardsecret/transport/http"
+	"github.com/dujiao-next/internal/platform/http/ginutil"
+	"github.com/dujiao-next/internal/platform/http/response"
+	"github.com/gin-gonic/gin"
 
 	paymentapp "github.com/dujiao-next/internal/modules/payment/application"
 	paymentcontract "github.com/dujiao-next/internal/modules/payment/contract"
@@ -30,6 +37,18 @@ import (
 // depend on narrow contracts only.
 func NewHandler(c *container.Container) *channeltransport.Handler {
 	return channeltransport.New(channeltransport.Dependencies{
+		CardChoices: cardsecrethttp.PublicChoiceHandler(c.CardSecretService, response.ChannelSuccess, func(ctx *gin.Context, code int, key string, err error) {
+			if err != nil {
+				ginutil.RequestLog(ctx).Errorw("card_choices_failed", "error", err)
+			}
+			status, errorCode := http.StatusInternalServerError, "internal_error"
+			if code == response.CodeBadRequest {
+				status, errorCode = http.StatusBadRequest, "validation_error"
+			} else if code == response.CodeNotFound {
+				status, errorCode = http.StatusNotFound, "product_not_found"
+			}
+			response.ChannelError(ctx, status, code, i18n.T(i18n.ResolveLocale(ctx), key), errorCode)
+		}),
 		CategoryService: c.CategoryService, CategoryRepo: c.CategoryRepo,
 		ProductService: c.ProductReadService, ProductRepo: c.ProductRepo,
 		ProductMappingRepo: c.ProductMappingRepo, SKUMappingRepo: c.SKUMappingRepo,
@@ -84,7 +103,7 @@ func createOrderServiceInput(input channeltransport.CreateOrderInput) orderapp.C
 	items := make([]orderapp.CreateOrderItem, 0, len(input.Items))
 	for _, item := range input.Items {
 		items = append(items, orderapp.CreateOrderItem{
-			ProductID: item.ProductID, SKUID: item.SKUID, Quantity: item.Quantity, FulfillmentType: item.FulfillmentType,
+			ProductID: item.ProductID, SKUID: item.SKUID, Quantity: item.Quantity, FulfillmentType: item.FulfillmentType, CardSecretIDs: item.CardSecretIDs,
 		})
 	}
 	return orderapp.CreateOrderInput{

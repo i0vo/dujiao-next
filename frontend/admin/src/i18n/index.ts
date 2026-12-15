@@ -2,6 +2,7 @@ import { createI18n } from 'vue-i18n'
 
 const messages = {
   'zh-CN': {
+    cardModes: {"label": "卡密模式", "default": "默认卡密", "selectable": "自选卡密", "hint": "自选卡密导入格式：预选信息---卡密信息。付款前只展示预选信息。", "locked": "创建后不可切换卡密模式；需要其他模式时请新建商品。", "importHint": "默认卡密保持原格式；自选卡密每行必须为：预选信息---卡密信息，两部分不能为空。"},
     adminApiTokens: {
       "rotate": "轮换",
       "rotateTitle": "轮换 Token 密钥",
@@ -4745,6 +4746,7 @@ const messages = {
     },
   },
   'zh-TW': {
+    cardModes: {"label": "卡密模式", "default": "預設卡密", "selectable": "自選卡密", "hint": "自選卡密匯入格式：預選資訊---卡密資訊。付款前僅展示預選資訊。", "locked": "建立後不可切換卡密模式；需要其他模式時請新增商品。", "importHint": "預設卡密保留原格式；自選卡密每行必須為：預選資訊---卡密資訊，兩部分不能為空。"},
     adminApiTokens: {
       "rotate": "輪替",
       "rotateTitle": "輪替 Token 密鑰",
@@ -9488,6 +9490,7 @@ const messages = {
     },
   },
   'en-US': {
+    cardModes: {"label": "Card mode", "default": "Default cards", "selectable": "Selectable cards", "hint": "Import selectable cards as: public information---private card information. Only public information is shown before payment.", "locked": "Card mode cannot change after creation. Create another product for a different mode.", "importHint": "Default cards keep their format. Each selectable card must use public information---private card information; neither part can be empty."},
     adminApiTokens: {
       "rotate": "Rotate",
       "rotateTitle": "Rotate token secret",

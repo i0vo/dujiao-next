@@ -1,4 +1,53 @@
 {
+  "checkoutTour": {
+    "start": "開始引導",
+    "progress": "{current} / {total}",
+    "close": "關閉引導",
+    "skip": "略過",
+    "previous": "上一步",
+    "next": "下一步",
+    "finish": "知道了",
+    "items": {
+        "title": "核對商品",
+        "description": "確認商品、規格及購買數量。"
+    },
+    "cards": {
+        "title": "選好你的帳號",
+        "description": "點選小按鈕選擇，勾選即為選中。選滿所需數量即可，也可再次點選取消。"
+    },
+    "contact": {
+        "title": "留下查單資訊",
+        "description": "填寫信箱與查單密碼，付款後用來查詢訂單與卡密。"
+    },
+    "payment": {
+        "title": "選擇付款方式",
+        "description": "選擇可用的付款方式並核對實付金額；如有驗證碼，請在此完成。"
+    },
+    "submit": {
+        "title": "確認並下單",
+        "description": "完成選擇後送出訂單。付款成功即可查看所選帳號的完整卡密。"
+    },
+    "begin": "開始了解",
+    "welcome": {
+        "title": "輕鬆完成選購",
+        "description": "依提示核對商品、選擇帳號並完成結帳。隨時可略過，已選內容會保留。"
+    },
+    "empty": {
+        "title": "先選一件商品",
+        "description": "將商品加入購物車，或點選商品頁的「立即購買」，即可依引導完成結帳。"
+    }
+},
+  "cardChoices": {
+  "available": "{count} 條可選",
+  "title": "自選卡密",
+  "hint": "已選 {selected} / {count}",
+  "deliveryHint": "付款後查看帳號密碼",
+  "loadFailed": "載入可選卡密失敗",
+  "refresh": "重新整理",
+  "empty": "暫無可選卡密",
+  "previous": "上一頁",
+  "next": "下一頁"
+},
   "common": {
     "siteName": "Dujiao-Next",
     "loading": "載入中...",

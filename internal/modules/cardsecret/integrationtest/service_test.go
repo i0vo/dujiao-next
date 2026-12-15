@@ -2,8 +2,20 @@ package integrationtest
 
 import (
 	"bytes"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"github.com/dujiao-next/internal/app/container"
+	channelwiring "github.com/dujiao-next/internal/bootstrap/channelapi"
+	"github.com/dujiao-next/internal/bootstrap/database/migrations"
+	upstreamwiring "github.com/dujiao-next/internal/bootstrap/upstreamapi"
+	"github.com/dujiao-next/internal/config"
+	cardsecrettransport "github.com/dujiao-next/internal/modules/cardsecret/transport/http"
+	channelhttp "github.com/dujiao-next/internal/modules/channelapi/transport/http"
+	upstreamhttp "github.com/dujiao-next/internal/modules/upstreamapi/transport/http"
+	"github.com/gin-gonic/gin"
 	"mime/multipart"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -889,5 +901,141 @@ func TestExportAvailableCardSecretsDeletesAfterExport(t *testing.T) {
 	}
 	if len(rows) != 1 || rows[0].Secret != "EXP-D-002" || rows[0].Status != cardsecretdomain.StatusAvailable {
 		t.Fatalf("unexpected remaining rows: %+v", rows)
+	}
+}
+
+// custom: Regression coverage for separated public labels and private delivery payloads.
+func TestSelectableCardImportAndPublicProjection(t *testing.T) {
+	db := setupCardSecretServiceTestDB(t)
+	product := productdomain.Product{CategoryID: 1, Slug: "selectable", TitleJSON: jsonmap.JSON{"en-US": "Demo"}, FulfillmentType: "auto", CardSecretMode: "selectable", IsActive: true}
+	if err := db.Create(&product).Error; err != nil {
+		t.Fatal(err)
+	}
+	sku := productdomain.ProductSKU{ProductID: product.ID, SKUCode: "DEFAULT", IsActive: true}
+	if err := db.Create(&sku).Error; err != nil {
+		t.Fatal(err)
+	}
+	svc := NewCardSecretService(cardsecretgormstore.New(db), cardsecretgormstore.NewBatch(db), productgormstore.NewProductStore(db), productgormstore.NewSKUStore(db))
+	_, count, err := svc.CreateCardSecretBatch(CreateCardSecretBatchInput{ProductID: product.ID, SKUID: sku.ID, Secrets: []string{"Account A---PRIVATE-A---EXTRA", "Account B---PRIVATE-B"}})
+	if err != nil || count != 2 {
+		t.Fatalf("import: count=%d err=%v", count, err)
+	}
+	rows, _, err := svc.ListCardSecrets(ListCardSecretInput{ProductID: product.ID, SKUID: sku.ID})
+	if err != nil || rows[0].PublicInfo != "Account A" || rows[0].Secret != "PRIVATE-A---EXTRA" || rows[0].CardSecretMode != "selectable" {
+		t.Fatalf("unexpected split: %+v %v", rows, err)
+	}
+	for _, value := range []string{"missing separator", "---private", "public---"} {
+		_, _, err := svc.CreateCardSecretBatch(CreateCardSecretBatchInput{ProductID: product.ID, SKUID: sku.ID, Secrets: []string{"Valid---private", value}})
+		var format *cardsecretapp.SelectableFormatError
+		if !errors.As(err, &format) || format.Line != 2 {
+			t.Fatalf("format error missing: %v", err)
+		}
+	}
+	var total int64
+	if err := db.Model(&cardsecretdomain.Secret{}).Count(&total).Error; err != nil || total != 2 {
+		t.Fatalf("partial import: %d %v", total, err)
+	}
+	_, csvCount, err := svc.ImportCardSecretCSV(ImportCardSecretCSVInput{ProductID: product.ID, SKUID: sku.ID, File: newCardSecretCSVFileHeader(t, "secret\nCSV account---CSV-PRIVATE\n")})
+	if err != nil || csvCount != 1 {
+		t.Fatalf("CSV: %d %v", csvCount, err)
+	}
+	router := gin.New()
+	cardsecrettransport.RegisterPublicRoutes(router.Group("/public"), svc)
+	if err := migrations.AutoMigrate(); err != nil {
+		t.Fatal(err)
+	}
+	cfg := &config.Config{}
+	cfg.App.SecretKey = t.Name()
+	dependencies, err := container.NewContainer(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dependencies.CardSecretService = svc
+	channelhttp.RegisterRoutes(router.Group("/channel"), channelwiring.NewHandler(dependencies))
+	upstreamhttp.RegisterAuthenticatedRoutes(router.Group("/upstream"), upstreamwiring.NewHandler(dependencies))
+	for _, prefix := range []string{"/channel", "/upstream"} {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, fmt.Sprintf("%s/card-choices?product_id=%d&sku_id=%d", prefix, product.ID, sku.ID), nil))
+		if rec.Code != 200 || strings.Contains(rec.Body.String(), "PRIVATE") {
+			t.Fatalf("unsafe %s response: %s", prefix, rec.Body.String())
+		}
+		var result map[string]interface{}
+		if err := json.Unmarshal(rec.Body.Bytes(), &result); err != nil {
+			t.Fatal(err)
+		}
+		payload := result
+		if prefix == "/channel" {
+			payload = result["data"].(map[string]interface{})
+		} else if result["ok"] != true {
+			t.Fatalf("upstream contract: %s", rec.Body.String())
+		}
+		if payload["total"] != float64(3) || len(payload["items"].([]interface{})) != 3 {
+			t.Fatalf("wrong inventory: %s", rec.Body.String())
+		}
+		bad := httptest.NewRecorder()
+		router.ServeHTTP(bad, httptest.NewRequest(http.MethodGet, prefix+"/card-choices?product_id=1&sku_id=1&page=0", nil))
+		if bad.Code != 400 {
+			t.Fatalf("invalid query accepted: %d %s", bad.Code, bad.Body.String())
+		}
+		missing := httptest.NewRecorder()
+		router.ServeHTTP(missing, httptest.NewRequest(http.MethodGet, prefix+"/card-choices?product_id=999999&sku_id=1", nil))
+		if missing.Code != 404 {
+			t.Fatalf("missing product accepted: %d %s", missing.Code, missing.Body.String())
+		}
+	}
+
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/public/card-choices?product_id=%d&sku_id=%d", product.ID, sku.ID), nil))
+	body := recorder.Body.String()
+	if recorder.Code != 200 || !strings.Contains(body, "Account A") || strings.Contains(body, "PRIVATE") || strings.Contains(body, "\"secret\"") {
+		t.Fatalf("unsafe public response: %s", body)
+	}
+	var result map[string]interface{}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.UpdateCardSecret(rows[0].ID, "Changed---NEW-PRIVATE", ""); err != nil {
+		t.Fatal(err)
+	}
+	repo := cardsecretgormstore.New(db)
+	if n, err := repo.Reserve([]uint{rows[0].ID}, 123, time.Now()); err != nil || n != 1 {
+		t.Fatalf("reserve: %d %v", n, err)
+	}
+	for _, prefix := range []string{"/channel", "/upstream"} {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, fmt.Sprintf("%s/card-choices?product_id=%d&sku_id=%d", prefix, product.ID, sku.ID), nil))
+		if rec.Code != 200 || strings.Contains(rec.Body.String(), "Changed") {
+			t.Fatalf("reserved choice exposed: %s", rec.Body.String())
+		}
+		var result map[string]interface{}
+		if err := json.Unmarshal(rec.Body.Bytes(), &result); err != nil {
+			t.Fatal(err)
+		}
+		if prefix == "/channel" {
+			result = result["data"].(map[string]interface{})
+		}
+		if result["total"] != float64(2) {
+			t.Fatalf("reserved count wrong: %s", rec.Body.String())
+		}
+	}
+	if n, err := repo.Reserve([]uint{rows[0].ID}, 124, time.Now()); err != nil || n != 0 {
+		t.Fatalf("double sale: %d %v", n, err)
+	}
+	if _, err := svc.UpdateCardSecret(rows[0].ID, "Changed---DENIED", ""); err == nil {
+		t.Fatal("reserved choice was edited")
+	}
+	if n, err := repo.ReleaseByOrder(123); err != nil || n != 1 {
+		t.Fatalf("release: %d %v", n, err)
+	}
+}
+
+func TestDefaultCardDelimiterRemainsOpaque(t *testing.T) {
+	public, secret, err := cardsecretdomain.ParseSelectable(" Account --- password---extra ")
+	if err != nil || public != "Account" || secret != "password---extra" {
+		t.Fatalf("split: %q %q %v", public, secret, err)
+	}
+	row := cardsecretdomain.Secret{Secret: "account---password", CardSecretMode: "default"}
+	if row.DeliveryContent() != "account---password" {
+		t.Fatal("default delivery changed")
 	}
 }

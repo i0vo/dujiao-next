@@ -19,6 +19,7 @@ import (
 )
 
 type createOrderRequest struct {
+	CardSecretIDs     []uint       `json:"card_secret_ids"`
 	SKUID             uint         `json:"sku_id" binding:"required"`
 	Quantity          int          `json:"quantity" binding:"required,min=1"`
 	ManualFormData    jsonmap.JSON `json:"manual_form_data"`
@@ -69,12 +70,20 @@ func (h *Handler) CreateOrder(c *gin.Context) {
 			return
 		}
 		defer unlock()
-		existingRef, _ := h.DownstreamRefs.GetByCredentialAndDownstreamNo(credentialID, req.DownstreamOrderNo)
+		existingRef, refErr := h.DownstreamRefs.GetByCredentialAndDownstreamNo(credentialID, req.DownstreamOrderNo)
+		if refErr != nil {
+			errorResponse(c, http.StatusInternalServerError, "internal_error", "failed to read order reference")
+			return
+		}
 		if existingRef != nil {
 			// 已有相同下游订单号的记录，返回已有订单信息；
 			// 已取消的旧单（如上游余额不足下单失败）允许下游用同一单号重新下单。
 			existingOrder, orderErr := h.Orders.GetOrderByUser(existingRef.OrderID, userID)
-			if orderErr == nil && existingOrder != nil && existingOrder.Status != constants.OrderStatusCanceled {
+			if orderErr != nil || existingOrder == nil {
+				errorResponse(c, http.StatusInternalServerError, "internal_error", "failed to read existing order")
+				return
+			}
+			if existingOrder.Status != constants.OrderStatusCanceled {
 				currency, _ := h.Settings.GetSiteCurrency("CNY")
 				successResponse(c, gin.H{
 					"ok":       true,
@@ -121,6 +130,7 @@ func (h *Handler) CreateOrder(c *gin.Context) {
 		UserID: userID,
 		Items: []CreateOrderItem{
 			{
+				CardSecretIDs:   req.CardSecretIDs,
 				ProductID:       sku.ProductID,
 				SKUID:           req.SKUID,
 				Quantity:        req.Quantity,

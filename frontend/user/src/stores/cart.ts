@@ -28,6 +28,7 @@ export interface CartItem {
     minPurchaseQuantity?: number
     maxPurchaseQuantity?: number
     purchaseType?: string
+    cardSecretMode?: string
     fulfillmentType?: string
     manualFormSchema?: any
     paymentChannelIds?: number[]
@@ -165,6 +166,7 @@ export const useCartStore = defineStore('cart', () => {
             existing.minPurchaseQuantity = normalizedItem.minPurchaseQuantity
             existing.maxPurchaseQuantity = normalizedItem.maxPurchaseQuantity
             existing.purchaseType = normalizedItem.purchaseType
+            existing.cardSecretMode = normalizedItem.cardSecretMode
             existing.fulfillmentType = normalizedItem.fulfillmentType
             existing.manualFormSchema = normalizedItem.manualFormSchema
             existing.skuId = normalizedItem.skuId

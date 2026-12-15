@@ -6,6 +6,7 @@ import (
 	"time"
 
 	cardsecretcontract "github.com/dujiao-next/internal/modules/cardsecret/contract"
+	cardsecretdomain "github.com/dujiao-next/internal/modules/cardsecret/domain"
 	coupondomain "github.com/dujiao-next/internal/modules/coupon/domain"
 	ordercontract "github.com/dujiao-next/internal/modules/order/contract"
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
@@ -555,7 +556,7 @@ func reserveAutoSecretsByItems(secretRepo cardsecretcontract.Repository, ownerOr
 		if item.ProductID == 0 || item.Quantity <= 0 {
 			continue
 		}
-		rows, err := secretRepo.ListAvailableByProductForUpdate(item.ProductID, item.SKUID, item.Quantity)
+		rows, err := selectedOrderSecrets(secretRepo, item)
 		if err != nil {
 			return err
 		}
@@ -609,4 +610,37 @@ func restoreCouponUsageInTx(tx ordercontract.Transaction, order *orderdomain.Ord
 		return err
 	}
 	return couponRepo.IncrementUsedCount(coupon.ID, 1)
+}
+
+// custom: Reservation's conditional UPDATE remains the final concurrency guard.
+func selectedOrderSecrets(repo cardsecretcontract.Repository, item orderdomain.OrderItem) ([]cardsecretdomain.Secret, error) {
+	if item.CardSecretMode != "selectable" {
+		if len(item.CardSecretIDs) > 0 {
+			return nil, ErrInvalidOrderItem
+		}
+		return repo.ListAvailableByProductForUpdate(item.ProductID, item.SKUID, item.Quantity)
+	}
+	if len(item.CardSecretIDs) != item.Quantity {
+		return nil, ErrInvalidOrderItem
+	}
+	seen := make(map[uint]bool, len(item.CardSecretIDs))
+	for _, id := range item.CardSecretIDs {
+		if id == 0 || seen[id] {
+			return nil, ErrInvalidOrderItem
+		}
+		seen[id] = true
+	}
+	rows, err := repo.ListByIDs(item.CardSecretIDs)
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) != item.Quantity {
+		return nil, ErrCardSecretInsufficient
+	}
+	for _, row := range rows {
+		if row.ProductID != item.ProductID || row.SKUID != item.SKUID || row.CardSecretMode != "selectable" || row.Status != cardsecretdomain.StatusAvailable {
+			return nil, ErrCardSecretInsufficient
+		}
+	}
+	return rows, nil
 }
