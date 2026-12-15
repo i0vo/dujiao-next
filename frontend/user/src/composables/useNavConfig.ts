@@ -7,6 +7,7 @@ import {
 } from 'lucide-vue-next'
 import { useAppStore } from '../stores/app'
 import { getLocalizedText } from '../utils/resellerSiteConfig'
+import { getActiveTemplate } from '../templates/registry'
 
 /**
  * 站点导航配置（后台「设置 → 导航」写入的 nav_config）。
@@ -81,7 +82,8 @@ export const useNavConfig = () => {
     const navConfig = computed(() => appStore.config?.nav_config as NavConfigRaw | undefined)
 
     /** 列表模式下首页即商品列表，/products 与首页同页，导航里不再单独列一项 */
-    const isListMode = computed(() => appStore.config?.template_mode === 'list')
+    // custom: Meng菲菲固定列表布局，不受其他模板的商品布局选项影响。
+    const isListMode = computed(() => getActiveTemplate() === 'mengfeifei' || appStore.config?.template_mode === 'list')
 
     const blogEnabled = computed(() => navConfig.value?.builtin?.blog !== false)
     const noticeEnabled = computed(() => navConfig.value?.builtin?.notice !== false)

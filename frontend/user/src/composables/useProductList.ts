@@ -11,6 +11,7 @@ export interface UseProductListOptions {
   /** 翻页后滚动到的纵向位置，默认回到页面顶部 */
   getScrollTop?: () => number
   categoryRouteName?: string
+  continuous?: boolean
 }
 
 export function useProductList(options: UseProductListOptions = {}) {
@@ -19,6 +20,7 @@ export function useProductList(options: UseProductListOptions = {}) {
     homeRouteName = 'home',
     getScrollTop = () => 0,
     categoryRouteName = 'category-products',
+    continuous = false,
   } = options
 
   const router = useRouter()
@@ -33,6 +35,9 @@ export function useProductList(options: UseProductListOptions = {}) {
   const pageSize = ref(defaultPageSize)
   const totalPages = ref(0)
   const total = ref(0)
+  const loadingMore = ref(false)
+  const loadError = ref(false)
+  let requestVersion = 0
   const expandedParentIds = ref<number[]>([])
 
   const categoryGroups = computed(() => buildCategoryGroups(categories.value))
@@ -96,7 +101,7 @@ export function useProductList(options: UseProductListOptions = {}) {
    */
   const buildQuery = (): Record<string, string> => {
     const query: Record<string, string> = { ...route.query as Record<string, string> }
-    if (currentPage.value > 1) {
+    if (!continuous && currentPage.value > 1) {
       query.page = String(currentPage.value)
     } else {
       delete query.page
@@ -124,7 +129,19 @@ export function useProductList(options: UseProductListOptions = {}) {
   }
 
   const loadProducts = async () => {
+    const version = ++requestVersion
     loading.value = true
+    if (continuous) {
+      products.value = []
+      currentPage.value = 1
+      loadingMore.value = false
+      if (route.query.page) {
+        const query = { ...route.query }
+        delete query.page
+        router.replace({ query }).catch(() => {})
+      }
+    }
+    loadError.value = false
     resetListScrollSignal()
     const page = currentPage.value
     const keyword = searchQuery.value.trim()
@@ -142,6 +159,7 @@ export function useProductList(options: UseProductListOptions = {}) {
         params.search = keyword
       }
       const response = await productAPI.list(params)
+      if (version !== requestVersion) return
       products.value = response.data.data || []
       if (response.data.pagination) {
         totalPages.value = response.data.pagination.total_page || 0
@@ -157,11 +175,44 @@ export function useProductList(options: UseProductListOptions = {}) {
         return
       }
     } catch (error) {
+      if (version !== requestVersion) return
+      loadError.value = true
       console.error('Failed to load products:', error)
     } finally {
-      loading.value = false
-      resolveListScrollSignal()
+      if (version === requestVersion) {
+        loading.value = false
+        resolveListScrollSignal()
+      }
     }
+  }
+
+  // custom: 虚拟目录逐批追加，筛选变化后丢弃旧批次，避免串入其他分类或关键词。
+  const loadMore = async () => {
+    if (!continuous || loading.value || loadingMore.value || loadError.value || currentPage.value >= totalPages.value) return
+    const version = requestVersion
+    const category = selectedCategory.value
+    const keyword = searchQuery.value.trim()
+    const page = currentPage.value + 1
+    loadingMore.value = true
+    try {
+      const response = await productAPI.list({ page, page_size: pageSize.value, ...(category ? { category_id: category } : {}), ...(keyword ? { search: keyword } : {}) })
+      if (version !== requestVersion || category !== selectedCategory.value || keyword !== searchQuery.value.trim()) return
+      const ids = new Set(products.value.map(product => product.id))
+      products.value = [...products.value, ...(response.data.data || []).filter((product: any) => !ids.has(product.id))]
+      currentPage.value = page
+      totalPages.value = response.data.pagination?.total_page ?? page
+    } catch (error) {
+      if (version !== requestVersion) return
+      loadError.value = true
+      console.error('Failed to load more products:', error)
+    } finally {
+      if (version === requestVersion) loadingMore.value = false
+    }
+  }
+
+  const retryLoad = () => {
+    loadError.value = false
+    return products.value.length ? loadMore() : loadProducts()
   }
 
   const loadCategories = async () => {
@@ -223,6 +274,7 @@ export function useProductList(options: UseProductListOptions = {}) {
 
   /** 从 URL query.page 读取页码，非法值回落到 1 */
   const readPageFromQuery = (): number => {
+    if (continuous) return 1
     const raw = route.query.page
     const parsed = parseInt(Array.isArray(raw) ? (raw[0] ?? '') : (raw ?? ''), 10)
     return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1
@@ -230,6 +282,10 @@ export function useProductList(options: UseProductListOptions = {}) {
 
   watch(selectedCategory, () => {
     if (initializing) return
+    if (continuous) {
+      requestVersion++
+      loading.value = true
+    }
     currentPage.value = 1
     syncExpandedCategoryState()
     debouncedLoadProducts()
@@ -258,6 +314,10 @@ export function useProductList(options: UseProductListOptions = {}) {
   watch(searchQuery, () => {
     if (initializing) return
     if (searchQuery.value.trim() === readKeywordFromQuery()) return
+    if (continuous) {
+      requestVersion++
+      loading.value = true
+    }
     currentPage.value = 1
     syncQuery()
     // 加载由 watch(route.query.q) 触发，避免一次输入发出两次请求
@@ -311,11 +371,16 @@ export function useProductList(options: UseProductListOptions = {}) {
   }
 
   const cleanup = () => {
+    requestVersion++
     debouncedLoadProducts.cancel()
   }
 
   return {
     loading,
+    loadingMore,
+    loadError,
+    loadMore,
+    retryLoad,
     products,
     categories,
     selectedCategory,

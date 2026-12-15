@@ -13,6 +13,17 @@
         </ErrorBoundary>
       </VaultLayout>
 
+      <!-- custom: Meng菲菲独立模板外壳 -->
+      <MengFeifeiLayout v-else-if="activeTemplate === 'mengfeifei' && !isResellerConsole">
+        <ErrorBoundary>
+          <RouterView v-slot="{ Component }">
+            <Transition name="page-fade" mode="out-in">
+              <component :is="Component" />
+            </Transition>
+          </RouterView>
+        </ErrorBoundary>
+      </MengFeifeiLayout>
+
       <!-- atelier 模板：Prism 精密科技外壳（悬浮导航 + 点阵画布 + 靛蓝令牌） -->
       <AtelierLayout v-else-if="activeTemplate === 'atelier' && !isResellerConsole">
         <ErrorBoundary>
@@ -65,6 +76,7 @@ import MobileBottomNav from './components/MobileBottomNav.vue'
 // 独立模板外壳按需加载，classic 用户不会拉取其 chunk/样式
 const VaultLayout = defineAsyncComponent(() => import('./templates/vault/layout/VaultLayout.vue'))
 const AtelierLayout = defineAsyncComponent(() => import('./templates/atelier/layout/AtelierLayout.vue'))
+const MengFeifeiLayout = defineAsyncComponent(() => import('./templates/mengfeifei/layout/MengFeifeiLayout.vue'))
 
 // config 由 router.beforeEach 统一加载，无需在此重复调用
 const appStore = useAppStore()

@@ -163,6 +163,7 @@
       "description": "Join thousands of satisfied customers and elevate your digital experience today.",
       "button": "View All Products"
     },
+    "recentActivity": "Recent updates",
     "latest": {
       "title": "Latest Updates",
       "description": "Stay updated with our latest news and announcements"
@@ -303,6 +304,7 @@
     "contactText": "If you have any questions about our products or services, please feel free to contact us via:"
   },
   "navbar": {
+    "toggleTheme": "Toggle theme",
     "cart": "Cart",
     "login": "Login",
     "personalCenter": "Personal Center",

@@ -3,7 +3,7 @@
   <article
     v-if="row"
     class="prow group relative cursor-pointer items-center gap-x-4 rounded-2xl bg-secondary/60 p-2 md:pr-3 focus-visible:outline-2 focus-visible:outline-primary max-md:flex max-md:gap-3 md:px-3"
-    :class="[rowColsClass, soldOut && 'opacity-55']"
+    :class="[rowColsClass, soldOut && 'opacity-55', statusBadges && 'catalog-badges']"
     :style="{ '--h': hue }"
     role="link"
     tabindex="0"
@@ -17,24 +17,28 @@
       >
         <template v-if="hasImage">
           <img :src="displayImageSrc" alt="" aria-hidden="true" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full scale-150 object-cover opacity-60 blur-lg saturate-150" />
-          <img :src="displayImageSrc" :alt="title" loading="lazy" decoding="async" class="pcard-tile relative h-9 w-9 rounded-lg object-cover md:h-10 md:w-10" @error="handleImageError" />
+          <img :src="displayImageSrc" :alt="title" loading="lazy" decoding="async" width="40" height="40" class="pcard-tile relative h-9 w-9 rounded-lg object-cover md:h-10 md:w-10" @error="handleImageError" />
         </template>
         <span v-else aria-hidden="true" class="text-xl font-extrabold text-[hsl(var(--h)_55%_38%)] dark:text-[hsl(var(--h)_55%_76%)]">{{ monogram }}</span>
       </div>
       <div class="min-w-0">
         <h3 class="flex items-center gap-2 text-sm font-semibold leading-snug md:text-[15px]">
-          <span class="line-clamp-2 md:line-clamp-1">{{ title }}</span>
+          <OverflowTooltip v-if="statusBadges" :text="title" class="min-w-0 line-clamp-2 md:line-clamp-1" />
+          <span v-else class="line-clamp-2 md:line-clamp-1">{{ title }}</span>
           <span v-if="flag" class="pcard-flag shrink-0 max-md:hidden" :class="flag.class">{{ flag.label }}</span>
         </h3>
         <!-- 小屏没有独立的列，交付方式和库存并到标题下面 -->
-        <p v-if="description" class="mt-0.5 truncate text-[13px] text-muted-foreground max-md:hidden">{{ description }}</p>
-        <p class="mt-1 flex items-center gap-1.5 truncate text-xs text-muted-foreground empty:hidden">
-          <span class="inline-flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap md:hidden">
+        <p v-if="description" class="mt-0.5 text-[13px] text-muted-foreground max-md:hidden">
+          <OverflowTooltip v-if="statusBadges" :text="description" class="block truncate" />
+          <span v-else class="block truncate">{{ description }}</span>
+        </p>
+        <p v-if="!statusBadges" class="mt-1 flex items-center gap-1.5 truncate text-xs text-muted-foreground empty:hidden">
+          <span class="fulfillment-badge inline-flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap md:hidden" :class="product.fulfillment_type === 'auto' ? 'is-auto' : 'is-manual'">
             <Zap v-if="product.fulfillment_type === 'auto'" class="h-3 w-3 shrink-0 fill-current text-info" aria-hidden="true" />
             <Clock v-else class="h-3 w-3 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
             {{ getFulfillmentTypeLabel(product.fulfillment_type) }}
           </span>
-          <span class="shrink-0 md:hidden" :class="stock.text">{{ getStockStatusLabel(product) }}</span>
+          <span class="stock-badge shrink-0 md:hidden" :class="[stock.text, `stock-${product.stock_status}`]">{{ getStockStatusLabel(product) }}</span>
           <span v-for="(tag, tagIndex) in (product.tags ?? []).slice(0, maxTags)" :key="tagIndex" class="truncate rounded bg-card px-1.5 leading-5 max-md:hidden">
             {{ tag }}
           </span>
@@ -42,9 +46,15 @@
       </div>
     </div>
 
-    <span class="max-md:hidden">
+    <div v-if="statusBadges" class="product-status-strip">
+      <span class="product-status" :class="product.fulfillment_type === 'auto' ? 'status-info' : 'status-warning'"><component :is="product.fulfillment_type === 'auto' ? Zap : Clock" aria-hidden="true" />{{ getFulfillmentTypeLabel(product.fulfillment_type) }}</span>
+      <span class="product-status" :class="soldOut ? 'status-muted' : product.stock_status === 'low_stock' ? 'status-warning' : 'status-success'"><component :is="soldOut ? PackageX : product.stock_status === 'low_stock' ? PackageMinus : PackageCheck" aria-hidden="true" />{{ getStockStatusLabel(product) }}</span>
+      <span class="product-status status-access"><component :is="product.purchase_type === 'guest' ? UserRoundCheck : LockKeyhole" aria-hidden="true" />{{ getPurchaseTypeLabel(product.purchase_type) }}</span>
+    </div>
+    <span v-if="!statusBadges" class="max-md:hidden">
       <span
-        class="inline-flex h-6 items-center gap-1 rounded-full bg-card px-2.5 text-xs font-medium text-foreground"
+        class="fulfillment-badge inline-flex h-6 items-center gap-1 rounded-full bg-card px-2.5 text-xs font-medium text-foreground"
+        :class="product.fulfillment_type === 'auto' ? 'is-auto' : 'is-manual'"
       >
         <Zap v-if="product.fulfillment_type === 'auto'" class="h-3 w-3 shrink-0 fill-current text-info" aria-hidden="true" />
         <Clock v-else class="h-3 w-3 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
@@ -52,19 +62,19 @@
       </span>
     </span>
 
-    <span class="flex min-w-0 items-center gap-1.5 text-[13px] max-md:hidden" :class="stock.text">
+    <span v-if="!statusBadges" class="stock-badge flex min-w-0 items-center gap-1.5 text-[13px] max-md:hidden" :class="[stock.text, `stock-${product.stock_status}`]">
       <span class="h-1.5 w-1.5 shrink-0 rounded-full" :class="stock.dot" aria-hidden="true"></span>
       <span class="truncate">{{ getStockStatusLabel(product) }}</span>
     </span>
 
-    <div class="flex shrink-0 flex-col items-end tabular-nums">
+    <div class="product-row-price flex shrink-0 flex-col items-end tabular-nums">
       <span v-if="price.discounted" class="theme-price-original text-[11px] leading-tight"
         :aria-label="t('products.originalPriceAria', { price: formatPrice(product.price_amount, siteCurrency) })">
         {{ formatPrice(product.price_amount, siteCurrency) }}
       </span>
-      <span class="flex items-baseline gap-1 whitespace-nowrap" :class="price.class" :aria-label="price.aria">
+      <span class="product-price-display flex items-baseline gap-1 whitespace-nowrap" :class="price.class" :aria-label="price.aria">
         <b class="text-[19px] font-bold leading-tight tracking-tight">{{ formatPrice(price.amount, '') }}</b>
-        <span v-if="siteCurrency" class="text-[11px] font-semibold text-muted-foreground">{{ siteCurrency }}</span>
+        <span v-if="siteCurrency" class="product-currency text-[11px] font-semibold text-muted-foreground">{{ siteCurrency }}</span>
       </span>
     </div>
 
@@ -187,8 +197,9 @@ export const rowColsClass = 'md:grid md:grid-cols-[minmax(0,1fr)_6.5rem_8.5rem_8
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import OverflowTooltip from './OverflowTooltip.vue'
 import { computed, ref, watch } from 'vue'
-import { Clock, ShoppingCart, Zap } from 'lucide-vue-next'
+import { Clock, ShoppingCart, Zap, PackageCheck, PackageMinus, PackageX, UserRoundCheck, LockKeyhole } from 'lucide-vue-next'
 import { getFirstImageUrl, getImageUrl, placeholderHue } from '../utils/image'
 import { useLocalized, useProductLabels } from '../composables/useProduct'
 
@@ -199,6 +210,7 @@ const props = withDefaults(defineProps<{
   lead?: boolean
   /** 列表模式的表格行，需放在使用 rowColsClass 表头的容器里 */
   row?: boolean
+  statusBadges?: boolean
 }>(), {
   maxTags: 2,
   lead: false,
@@ -212,7 +224,7 @@ defineEmits<{
 
 const { t } = useI18n()
 const { getLocalizedText, siteCurrency, formatPrice } = useLocalized()
-const { getFulfillmentTypeLabel, getStockStatusLabel, isSoldOut, hasPromotionPrice, getPromotionPriceAmount, hasPromotionRules, hasWholesalePrices, getCardExclusivePrice } = useProductLabels()
+const { getFulfillmentTypeLabel, getStockStatusLabel, getPurchaseTypeLabel, isSoldOut, hasPromotionPrice, getPromotionPriceAmount, hasPromotionRules, hasWholesalePrices, getCardExclusivePrice } = useProductLabels()
 const exclusivePrice = computed(() => getCardExclusivePrice(props.product))
 
 const title = computed(() => getLocalizedText(props.product.title))
@@ -287,6 +299,87 @@ const handleImageError = () => {
 </script>
 
 <style scoped>
+.catalog-badges .product-row-price { gap: 2px; }
+.catalog-badges .product-price-display { gap: 5px; }
+.catalog-badges .product-price-display b {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -.035em;
+  line-height: 1.15;
+}
+.catalog-badges .product-currency {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: var(--ui-bg-muted);
+  color: var(--ui-text-secondary);
+  font-size: 9px;
+  line-height: 12px;
+  letter-spacing: .04em;
+}
+.catalog-badges .theme-price-promotion .product-currency {
+  color: inherit;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.catalog-badges .theme-price-original { font-size: 10px; }
+@media (max-width: 767px) {
+  .catalog-badges .product-price-display b { font-size: 19px; }
+  .catalog-badges .product-currency { padding: 0 4px; font-size: 8px; line-height: 12px; }
+}
+.product-status-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.product-status { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; padding: 3px 6px; border-radius: 6px; font-size: 11px; line-height: 16px; font-weight: 500; }
+.product-status svg { width: 12px; height: 12px; flex-shrink: 0; stroke-width: 1.8; }
+.status-info { color: var(--ui-info); background: var(--ui-info-soft); }
+.status-warning { color: var(--ui-warning); background: var(--ui-warning-soft); }
+.status-success { color: var(--ui-success); background: var(--ui-success-soft); }
+.status-muted, .status-access { color: var(--ui-text-secondary); background: var(--ui-bg-muted); }
+@media (min-width: 768px) {
+  .catalog-badges { grid-template-columns: minmax(0, 1fr) minmax(0, 18rem) 8rem 5.25rem; }
+}
+@media (max-width: 767px) {
+  .catalog-badges { display: grid; grid-template-columns: minmax(0, 1fr) auto 32px; grid-template-rows: 40px 22px; column-gap: 8px; row-gap: 2px; }
+  .catalog-badges > div:first-child { grid-column: 1; grid-row: 1; }
+  .catalog-badges .product-row-price { grid-column: 2; grid-row: 1; }
+  .catalog-badges > .prow-buy { grid-column: 3; grid-row: 1; }
+  .catalog-badges .product-status-strip { grid-column: 1 / -1; grid-row: 2; flex-wrap: nowrap; gap: 5px; min-width: 0; }
+  .product-status { font-size: 10px; padding: 2px 5px; gap: 3px; }
+}
+.catalog-badges .fulfillment-badge, .catalog-badges .stock-badge {
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.catalog-badges .is-auto { color: var(--ui-info); background: var(--ui-info-soft); }
+.catalog-badges .is-manual { color: var(--ui-warning); background: var(--ui-warning-soft); }
+.catalog-badges .fulfillment-badge :deep(svg) { color: inherit; }
+.catalog-badges .stock-badge { color: var(--ui-success); background: var(--ui-success-soft); }
+.catalog-badges .stock-low_stock { color: var(--ui-warning); background: var(--ui-warning-soft); }
+.catalog-badges .stock-out_of_stock { color: var(--ui-text-muted); background: var(--ui-bg-muted); }
+.catalog-badges .prow-buy {
+  height: 30px;
+  padding-inline: 10px;
+  gap: 4px;
+  font-size: 12px;
+  justify-self: end;
+}
+.catalog-badges .prow-buy:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 3px; }
+@media (max-width: 767px) {
+  .catalog-badges .prow-buy { position: relative; width: 32px; height: 32px; padding: 0; }
+  .catalog-badges .prow-buy::after { content: ''; position: absolute; inset: -6px; }
+  .catalog-badges { gap: 8px; }
+  .catalog-badges > div:first-child { gap: 8px; }
+  .catalog-badges > div:first-child > div:first-child { width: 40px; height: 40px; }
+  .catalog-badges .fulfillment-badge, .catalog-badges .stock-badge { flex-shrink: 0; padding: 1px 4px; font-size: 10px; }
+  .catalog-badges .fulfillment-badge :deep(svg) { display: none; }
+  .catalog-badges .product-row-price > span { flex-direction: column; align-items: flex-end; gap: 0; }
+}
 .pcard {
   transition: transform 250ms var(--ui-ease-out), box-shadow 250ms;
 }

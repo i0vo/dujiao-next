@@ -535,10 +535,11 @@ const (
 
 // 店面模板常量（站长全局选择的用户前台模板）
 const (
-	StorefrontTemplateClassic = "classic"
-	StorefrontTemplateVault   = "vault"
-	StorefrontTemplateAtelier = "atelier"
-	StorefrontTemplateDefault = StorefrontTemplateClassic
+	StorefrontTemplateClassic    = "classic"
+	StorefrontTemplateVault      = "vault"
+	StorefrontTemplateAtelier    = "atelier"
+	StorefrontTemplateMengFeifei = "mengfeifei"
+	StorefrontTemplateDefault    = StorefrontTemplateClassic
 )
 
 // 站点默认主题常量（仅在用户未手动切换过主题时生效）

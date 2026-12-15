@@ -1,10 +1,10 @@
 <template>
   <div ref="rootRef">
-    <div class="container mx-auto px-4 lg:flex lg:items-start lg:gap-6">
+    <div class="container mx-auto px-4 lg:flex lg:items-start lg:gap-6" :class="virtual && 'light-catalog'">
       <!-- 大屏：左侧分类栏，跟随滚动。小屏：搜索框 + 分类开关，点开才展开列表 -->
-      <aside class="catalog-aside lg:sticky lg:top-20 lg:w-60 lg:shrink-0 lg:overflow-y-auto lg:rounded-[22px] lg:bg-card lg:p-3">
+      <aside class="catalog-aside lg:sticky lg:top-20 lg:w-60 lg:shrink-0 lg:overflow-y-auto lg:rounded-[22px] lg:bg-card lg:p-3" :class="virtual && 'hidden lg:block'">
         <div class="flex gap-2">
-          <div class="relative min-w-0 flex-1">
+          <div v-if="!virtual" class="relative min-w-0 flex-1">
             <Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input
               v-model="searchQuery"
@@ -44,13 +44,15 @@
         >
           <button type="button" :class="railClass(selectedCategory === null)" :aria-pressed="selectedCategory === null" @click="pickCategory(null)">
             <LayoutGrid v-if="hasCategoryIcons" class="h-5 w-5 shrink-0 p-0.5" aria-hidden="true" />
-            {{ t('products.allCategories') }}
+            <OverflowTooltip v-if="virtual" :text="t('products.allCategories')" class="min-w-0 truncate" />
+            <span v-else class="truncate">{{ t('products.allCategories') }}</span>
           </button>
           <template v-for="group in categoryGroups" :key="group.id">
             <button type="button" :class="railClass(activeGroup?.id === group.id)" :aria-pressed="activeGroup?.id === group.id" @click="pickCategory(group.id)">
-              <img v-if="group.icon" :src="getImageUrl(group.icon)" alt="" loading="lazy" class="h-5 w-5 shrink-0 rounded-full object-cover" />
+              <img v-if="group.icon" :src="getImageUrl(group.icon)" alt="" loading="lazy" decoding="async" width="20" height="20" class="h-5 w-5 shrink-0 rounded-full object-cover" />
               <span v-else-if="hasCategoryIcons" class="h-5 w-5 shrink-0"></span>
-              <span class="truncate">{{ getLocalizedText(group.name) }}</span>
+              <OverflowTooltip v-if="virtual" :text="getLocalizedText(group.name)" class="min-w-0 truncate" />
+              <span v-else class="truncate">{{ getLocalizedText(group.name) }}</span>
             </button>
             <!-- 只展开当前一级分类的子分类 -->
             <div v-if="activeGroup?.id === group.id && group.children.length" class="col-span-2 my-1 ml-5 flex flex-col gap-0.5 border-l pl-2">
@@ -63,7 +65,8 @@
                 :aria-pressed="selectedCategory === child.id"
                 @click="pickCategory(child.id)"
               >
-                {{ getLocalizedText(child.name) }}
+                <OverflowTooltip v-if="virtual" :text="getLocalizedText(child.name)" class="block truncate" />
+                <span v-else>{{ getLocalizedText(child.name) }}</span>
               </button>
             </div>
           </template>
@@ -71,7 +74,38 @@
       </aside>
 
       <div class="min-w-0 flex-1 pt-4 lg:pt-0">
-        <div v-if="loading" :class="isList ? 'theme-float rounded-[22px] bg-card p-2 md:p-3' : gridClass" aria-hidden="true">
+        <div v-if="virtual" class="mb-5 flex w-full items-center gap-2">
+          <div class="relative min-w-0 flex-1">
+          <Search class="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <input v-model="searchQuery" type="search" class="catalog-search h-10 w-full rounded-xl border bg-card/60 pl-10 pr-10 text-sm outline-none focus:ring-2 focus:ring-primary/30" :placeholder="t('products.searchPlaceholder')" :aria-label="t('products.searchPlaceholder')" @keydown.enter="onSearch" />
+          <button v-if="searchQuery" class="absolute right-3 top-3 text-muted-foreground" :aria-label="t('products.clearFilters')" @click="clearSearch"><X class="h-4 w-4" /></button>
+          </div>
+          <MengFeifeiCategoryDrawer :groups="categoryGroups" :selected="selectedCategory" @select="selectCategory" />
+        </div>
+        <slot name="before-products" />
+        <div v-if="loading && virtual" class="catalog-loading" role="status" :aria-label="t('common.loading')">
+          <div aria-hidden="true">
+            <div class="flex h-[52px] items-center gap-2.5 border-b border-border/70 px-2">
+              <span class="catalog-placeholder h-5 w-5 rounded" />
+              <span class="catalog-placeholder h-3 w-24 rounded" />
+              <span class="catalog-placeholder h-3 w-5 rounded" />
+            </div>
+            <div v-for="i in 7" :key="i" class="catalog-loading-row flex h-[88px] items-center gap-2 border-b border-border/70 px-2 md:gap-x-4 md:px-3" :class="rowColsClass">
+              <div class="flex min-w-0 flex-1 items-center gap-2 md:gap-3">
+                <span class="catalog-placeholder h-10 w-10 shrink-0 rounded-xl md:h-16 md:w-16" />
+                <div class="min-w-0 flex-1 space-y-2">
+                  <span class="catalog-placeholder block h-3.5 rounded" :style="{ width: `${[74, 58, 86, 65][(i - 1) % 4]}%` }" />
+                  <span class="catalog-placeholder hidden h-2.5 w-4/5 rounded md:block" />
+                  <div class="flex gap-1.5 md:hidden"><span class="catalog-placeholder h-4 w-12 rounded-full" /><span class="catalog-placeholder h-4 w-10 rounded-full" /></div>
+                </div>
+              </div>
+              <div class="hidden flex-wrap gap-1.5 md:flex"><span v-for="tag in 3" :key="tag" class="catalog-placeholder h-5 w-16 rounded" /></div>
+              <div class="flex shrink-0 flex-col items-end gap-1.5"><span class="catalog-placeholder h-4 w-14 rounded md:w-20" /><span class="catalog-placeholder h-2 w-6 rounded md:hidden" /></div>
+              <span class="catalog-placeholder h-9 w-9 shrink-0 rounded-full md:w-full" />
+            </div>
+          </div>
+        </div>
+        <div v-else-if="loading" :class="isList ? 'theme-float rounded-[22px] bg-card p-2 md:p-3' : gridClass" aria-hidden="true">
           <template v-if="isList">
             <div v-for="i in 8" :key="i" class="flex items-center gap-3 px-2 py-2 md:px-3">
               <div class="h-12 w-12 shrink-0 rounded-xl theme-skeleton"></div>
@@ -93,8 +127,9 @@
         </div>
 
         <template v-else-if="groups.length > 0">
+          <MengFeifeiVirtualProducts v-if="virtual" :groups="groups" :has-more="currentPage < totalPages" :busy="loadingMore || loadError" @more="loadMore" @product="goToProduct" @quick-buy="openQuickBuy" />
           <!-- 列表模式：每个分类是一张价目表，表头一行、商品一行一条 -->
-          <template v-if="isList">
+          <template v-if="!virtual && isList">
             <section v-for="group in groups" :key="group.categoryId ?? 'uncategorized'" class="theme-float mb-5 rounded-[22px] bg-card p-2 last:mb-0 md:p-3">
               <div class="flex items-center gap-3 px-2 pb-2 pt-1.5 md:px-3 md:pt-2">
                 <img v-if="group.categoryIcon" :src="getImageUrl(group.categoryIcon)" alt="" loading="lazy" class="h-8 w-8 shrink-0 rounded-[10px] object-cover" />
@@ -130,7 +165,7 @@
             </section>
           </template>
 
-          <template v-else>
+          <template v-else-if="!virtual">
           <section v-for="group in groups" :key="group.categoryId ?? 'uncategorized'" class="mb-9 last:mb-0">
             <div class="mb-4 flex items-center gap-3">
               <img v-if="group.categoryIcon" :src="getImageUrl(group.categoryIcon)" alt="" loading="lazy" class="h-9 w-9 shrink-0 rounded-[11px] object-cover" />
@@ -160,6 +195,7 @@
           </template>
 
           <PaginationNav
+            v-if="!virtual"
             :current-page="currentPage"
             :total-pages="totalPages"
             :loading="loading"
@@ -169,8 +205,14 @@
           />
         </template>
 
+        <div v-if="virtual && loadError" class="py-4 text-center text-sm text-muted-foreground" role="alert">
+          {{ t('emptyState.error') }}
+          <Button variant="ghost" @click="retryLoad">{{ t('common.retry') }}</Button>
+        </div>
+        <div v-else-if="virtual && loadingMore" class="py-3 text-center text-sm text-muted-foreground" role="status">{{ t('common.loading') }}</div>
+
         <EmptyState
-          v-else
+          v-if="!loading && !groups.length && !(virtual && loadError)"
           size="lg"
           :icon="(searchQuery || selectedCategory) ? 'search' : 'package'"
           :title="(searchQuery || selectedCategory) ? t('products.emptyFiltered') : t('products.empty')"
@@ -194,9 +236,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import OverflowTooltip from './OverflowTooltip.vue'
 import { ChevronDown, ChevronRight, LayoutGrid, Search, X } from 'lucide-vue-next'
 import { getImageUrl } from '../utils/image'
 import { useLocalized } from '../composables/useProduct'
@@ -207,15 +250,19 @@ import ProductQuickBuy from './ProductQuickBuy.vue'
 import PaginationNav from './PaginationNav.vue'
 import EmptyState from './EmptyState.vue'
 import { Button } from '@/components/ui/button'
+const MengFeifeiVirtualProducts = defineAsyncComponent(() => import('../templates/mengfeifei/components/MengFeifeiVirtualProducts.vue'))
+const MengFeifeiCategoryDrawer = defineAsyncComponent(() => import('../templates/mengfeifei/components/MengFeifeiCategoryDrawer.vue'))
 
 const props = withDefaults(defineProps<{
   /** 取消分类筛选后回到的路由 */
   homeRouteName?: string
   /** grid：卡片网格；list：紧凑的横条，一屏能看更多商品 */
   layout?: 'grid' | 'list'
+  virtual?: boolean
 }>(), {
   homeRouteName: 'home',
   layout: 'grid',
+  virtual: false,
 })
 
 const emit = defineEmits<{
@@ -230,6 +277,10 @@ const { getLocalizedText } = useLocalized()
 
 const {
   loading,
+  loadingMore,
+  loadError,
+  loadMore,
+  retryLoad,
   products,
   selectedCategory,
   searchQuery,
@@ -245,6 +296,7 @@ const {
   cleanup,
 } = useProductList({
   pageSize: 24,
+  continuous: props.virtual,
   homeRouteName: props.homeRouteName,
   // 首页商品区上面还有横幅，翻页后回到商品区顶部（留出固定导航栏的高度），而不是整页顶部
   getScrollTop: () => Math.max(0, (rootRef.value?.getBoundingClientRect().top ?? 0) + window.scrollY - 96),
@@ -306,6 +358,67 @@ onUnmounted(cleanup)
 </script>
 
 <style scoped>
+.catalog-placeholder { background: var(--ui-bg-muted); }
+@media (min-width: 768px) { .catalog-loading-row { grid-template-columns: minmax(0, 1fr) minmax(0, 18rem) 8rem 5.25rem; } }
+.catalog-loading { animation: catalog-breathe 1.8s ease-in-out infinite; }
+@keyframes catalog-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .catalog-loading { animation: none; } }
+.light-catalog .catalog-aside { background: transparent; box-shadow: none; padding: 0; }
+.light-catalog .catalog-rail { background: transparent; box-shadow: none; }
+@media (min-width: 1024px) {
+  .light-catalog .catalog-aside { width: 190px; }
+  .light-catalog .catalog-rail { margin-top: 0; gap: 4px; }
+  .light-catalog .catalog-rail > button {
+    position: relative;
+    isolation: isolate;
+    height: 44px;
+    padding-inline: 12px 18px;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ui-text-secondary);
+    transition: color 240ms ease, background-color 240ms ease;
+  }
+  .light-catalog .catalog-rail > button::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(110deg, color-mix(in srgb, var(--ui-text-primary) 12%, transparent), color-mix(in srgb, var(--ui-text-primary) 2%, transparent));
+    opacity: 0;
+    transform: scale(.96);
+    transition: opacity 260ms ease, transform 260ms cubic-bezier(.22, 1, .36, 1);
+  }
+  .light-catalog .catalog-rail > button::after {
+    content: '';
+    position: absolute;
+    right: 8px;
+    width: 3px;
+    height: 14px;
+    border-radius: 3px;
+    background: var(--ui-text-primary);
+    opacity: 0;
+    transform: scaleY(.3);
+    transition: opacity 240ms ease, transform 260ms cubic-bezier(.22, 1, .36, 1);
+  }
+  .light-catalog .catalog-rail > button[aria-pressed="true"] { color: var(--ui-text-primary); font-weight: 600; }
+  .light-catalog .catalog-rail > button[aria-pressed="true"]::before,
+  .light-catalog .catalog-rail > button[aria-pressed="true"]::after { opacity: 1; transform: scale(1); }
+  .light-catalog .catalog-rail > button > img,
+  .light-catalog .catalog-rail > button > svg { transition: transform 260ms cubic-bezier(.22, 1, .36, 1); }
+  .light-catalog .catalog-rail > button[aria-pressed="true"] > img,
+  .light-catalog .catalog-rail > button[aria-pressed="true"] > svg { transform: translateX(2px); }
+  @media (hover: hover) {
+    .light-catalog .catalog-rail > button:hover { background: var(--ui-bg-muted); color: var(--ui-text-primary); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .light-catalog .catalog-rail > button,
+  .light-catalog .catalog-rail > button::before,
+  .light-catalog .catalog-rail > button::after,
+  .light-catalog .catalog-rail > button > img,
+  .light-catalog .catalog-rail > button > svg { transition: none; }
+}
 /* 分类栏只在大屏是一块浮起的面板；高度不超过视口，分类多时内部滚动 */
 @media (min-width: 1024px) {
   .catalog-aside {

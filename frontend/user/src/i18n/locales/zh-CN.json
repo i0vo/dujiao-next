@@ -163,6 +163,7 @@
       "description": "立即加入成千上万满意客户的行列，提升您的数字体验。",
       "button": "查看所有商品"
     },
+    "recentActivity": "最近动态",
     "latest": {
       "title": "最新动态",
       "description": "随时掌握我们的最新消息和公告"
@@ -251,6 +252,7 @@
     "contactText": "如果您对我们的产品或服务有任何疑问，欢迎通过以下方式联系我们："
   },
   "navbar": {
+    "toggleTheme": "切换主题",
     "cart": "购物车",
     "login": "登录",
     "personalCenter": "个人中心",

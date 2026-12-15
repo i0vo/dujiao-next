@@ -163,6 +163,7 @@
       "description": "立即加入成千上萬滿意客戶的行列，提升您的數位體驗。",
       "button": "查看所有商品"
     },
+    "recentActivity": "最近動態",
     "latest": {
       "title": "最新動態",
       "description": "隨時掌握我們的最新消息和公告"
@@ -303,6 +304,7 @@
     "contactText": "如果您對我們的產品或服務有任何疑問，歡迎透過以下方式聯絡我們："
   },
   "navbar": {
+    "toggleTheme": "切換主題",
     "cart": "購物車",
     "login": "登入",
     "personalCenter": "個人中心",

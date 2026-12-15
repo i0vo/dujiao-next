@@ -2,15 +2,15 @@
   <div>
     <!-- 与商品卡同一套语言：同图虚化做底，原图浮在上面；无图时用首字母占位 -->
     <div
-      class="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[22px] p-6 md:rounded-[28px] md:p-12"
-      :class="shownImage ? 'bg-muted' : 'bg-[hsl(var(--h)_62%_94%)] dark:bg-[hsl(var(--h)_32%_17%)]'"
+      class="product-stage-surface relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[22px] p-6 md:rounded-[28px] md:p-12"
+      :class="[shownImage ? 'bg-muted' : 'bg-[hsl(var(--h)_62%_94%)] dark:bg-[hsl(var(--h)_32%_17%)]', compact && 'compact-stage']"
       :style="{ '--h': hue }"
       @touchstart.passive="onTouchStart"
       @touchend.passive="onTouchEnd"
     >
       <template v-if="shownImage">
         <img :src="currentImage" alt="" aria-hidden="true" class="absolute inset-0 h-full w-full scale-150 object-cover opacity-50 blur-3xl saturate-150" />
-        <img :src="currentImage" :alt="productTitle" @error="failedImage = currentImage" class="stage-tile relative max-h-full min-h-[55%] max-w-full rounded-2xl object-contain" />
+        <img :src="currentImage" :alt="productTitle" decoding="async" @error="failedImage = currentImage" class="stage-tile relative max-h-full min-h-[55%] max-w-full rounded-2xl object-contain" />
       </template>
       <span v-else class="select-none text-8xl font-black text-[hsl(var(--h)_55%_38%)] md:text-[160px] dark:text-[hsl(var(--h)_60%_76%)]" aria-hidden="true">
         {{ Array.from(productTitle.trim())[0] }}
@@ -42,6 +42,7 @@ const props = defineProps<{
   images: string[]
   currentImage: string
   productTitle: string
+  compact?: boolean
   productId?: number | string
 }>()
 
@@ -70,6 +71,15 @@ const onTouchEnd = (e: TouchEvent) => {
 </script>
 
 <style scoped>
+/* custom: 数字商品展示采用固定高度，不让低分辨率图标决定封面尺寸。 */
+.compact-stage { aspect-ratio: auto; height: 280px; border-radius: 18px; border: 1px solid var(--ui-border); }
+.compact-stage .stage-tile { width: 112px; height: 112px; min-height: 0; max-height: none; object-fit: contain; border-radius: 22px; }
+.compact-stage > img[aria-hidden] { opacity: .18; }
+@media (max-width: 767px) {
+  .compact-stage { height: 180px; padding: 24px; }
+  .compact-stage .stage-tile { width: 80px; height: 80px; border-radius: 18px; }
+}
+
 .stage-tile {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06), 0 24px 48px -20px rgba(0, 0, 0, 0.35);
 }
