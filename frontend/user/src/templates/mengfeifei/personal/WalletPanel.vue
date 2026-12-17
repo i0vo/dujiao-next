@@ -1,14 +1,34 @@
 <template>
-  <div class="space-y-6">
-    <WalletBalanceCard
-      :alert="walletAlert"
-      :balance-display="balanceDisplay"
-      :total-transactions="pagination.total"
-      :current-page="pagination.page"
-      :total-pages="pagination.total_page"
-    />
+  <div class="wallet-panel min-w-0 space-y-5">
+    <header class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h2 class="text-xl font-bold tracking-tight">{{ t('personalCenter.wallet.title') }}</h2>
+        <p class="mt-1 text-sm text-muted-foreground">{{ t('personalCenter.wallet.subtitle') }}</p>
+      </div>
+      <Button as-child variant="outline" size="sm" class="wallet-button gap-1.5 rounded-md bg-card">
+        <router-link to="/me/orders"><ReceiptText class="h-3.5 w-3.5" aria-hidden="true" />{{ t('orders.title') }}</router-link>
+      </Button>
+    </header>
+    <Alert v-if="walletAlert" :variant="pageAlertVariant(walletAlert.level)" :class="pageAlertToneClass(walletAlert.level)">
+      <AlertDescription>{{ walletAlert.message }}</AlertDescription>
+    </Alert>
+    <dl class="wallet-summary grid overflow-hidden rounded-xl border bg-card md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <div class="wallet-balance px-5 py-5">
+        <dt class="flex items-center gap-2 text-xs text-muted-foreground"><Wallet class="h-4 w-4" aria-hidden="true" />{{ t('personalCenter.wallet.balanceLabel') }}</dt>
+        <dd class="mt-3 break-words text-2xl font-semibold tracking-tight tabular-nums">{{ balanceDisplay }}</dd>
+      </div>
+      <div class="px-5 py-5">
+        <dt class="flex items-center gap-2 text-xs text-muted-foreground"><ReceiptText class="h-4 w-4" aria-hidden="true" />{{ t('personalCenter.wallet.transactionsLabel') }}</dt>
+        <dd class="mt-3 text-2xl font-semibold tabular-nums">{{ pagination.total }}</dd>
+      </div>
+      <div class="px-5 py-5">
+        <dt class="flex items-center gap-2 text-xs text-muted-foreground"><Layers class="h-4 w-4" aria-hidden="true" />{{ t('personalCenter.wallet.currentPageLabel') }}</dt>
+        <dd class="mt-3 text-sm font-semibold tabular-nums">{{ t('orders.pageInfo', { page: pagination.page, total: Math.max(1, pagination.total_page) }) }}</dd>
+      </div>
+    </dl>
 
     <WalletRechargeForm
+      class="wallet-recharge"
       :amount="rechargeForm.amount"
       :channel-id="rechargeForm.channelId"
       :remark="rechargeForm.remark"
@@ -27,6 +47,7 @@
     />
 
     <WalletTransactionList
+      class="wallet-transactions"
       :loading="loading"
       :transactions="transactions"
       :current-page="pagination.page"
@@ -45,7 +66,10 @@ import { walletAPI } from '../../../api'
 import { useAppStore } from '../../../stores/app'
 import type { PageAlert } from '../../../utils/alerts'
 import { amountToCents, basisPointsToPercent, calculateFeeCents, centsToAmount, rateToBasisPoints } from '../../../utils/money'
-import WalletBalanceCard from '../../../components/wallet/WalletBalanceCard.vue'
+import { Wallet, ReceiptText, Layers } from 'lucide-vue-next'
+import { Button } from '@/components/ui/button'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { pageAlertVariant, pageAlertToneClass } from '../../../utils/alerts'
 import WalletRechargeForm from '../../../components/wallet/WalletRechargeForm.vue'
 import WalletTransactionList from '../../../components/wallet/WalletTransactionList.vue'
 
@@ -427,3 +451,54 @@ onUnmounted(() => {
   channelLoading.value = false
 })
 </script>
+
+<style scoped>
+.wallet-summary > div { min-width: 0; }
+.wallet-summary > div + div { border-left: 1px solid var(--ui-border); }
+.wallet-balance { background: var(--ui-bg-soft); }
+/* custom: 仅调整本模板的共享钱包组件，充值校验和事件沿用原组件。 */
+.wallet-panel :deep(.wallet-recharge.rounded-2xl.border.bg-card), .wallet-panel :deep(.wallet-transactions.rounded-2xl.border.bg-card) {
+  padding: 20px; border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: none; min-width: 0;
+}
+.wallet-recharge :deep(> div:first-child), .wallet-transactions :deep(> div:first-child) { margin-bottom: 20px; align-items: center; }
+.wallet-recharge :deep(h2), .wallet-transactions :deep(h2) { font-size: 16px; line-height: 24px; }
+.wallet-recharge :deep(> div:first-child > div:first-child > span), .wallet-transactions :deep(> div:first-child > div:first-child > span) {
+  width: 32px; height: 32px; border-radius: 8px; background: var(--ui-bg-muted); color: var(--ui-text-secondary);
+}
+.wallet-recharge :deep(form) { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; align-items: end; }
+.wallet-recharge :deep(form > div) { min-width: 0; }
+.wallet-recharge :deep(label) { font-size: 12px; line-height: 16px; color: var(--ui-text-secondary); }
+.wallet-recharge :deep(input), .wallet-recharge :deep([role="combobox"]) { height: 32px; border-radius: 6px; font-size: 12px; box-shadow: none; }
+.wallet-button, .wallet-recharge :deep(button[type="submit"]), .wallet-transactions :deep(button) {
+  height: 32px; padding: 6px 10px; font-size: 12px; border-radius: 6px; box-shadow: none;
+}
+.wallet-recharge :deep(form > div:last-child) { justify-content: flex-end; }
+.wallet-recharge :deep(button[type="submit"]) { width: auto; }
+.wallet-recharge :deep(.border-warning\/40) { padding: 12px; border-radius: 6px; background: var(--ui-bg-soft); }
+.wallet-transactions :deep(table) { min-width: 640px; }
+.wallet-transactions :deep(th), .wallet-transactions :deep(td) { padding: 12px 16px; }
+.wallet-transactions :deep(th) { height: 40px; font-size: 12px; white-space: nowrap; }
+.wallet-transactions :deep(td:nth-child(4)), .wallet-transactions :deep(td:nth-child(5)),
+.wallet-transactions :deep(th:nth-child(4)), .wallet-transactions :deep(th:nth-child(5)) { text-align: right; white-space: nowrap; }
+.wallet-transactions :deep(td:last-child) { max-width: 240px; overflow-wrap: anywhere; }
+.wallet-transactions :deep(.border-dashed) { padding: 32px 16px; text-align: center; font-size: 12px; border-radius: 8px; }
+.wallet-transactions :deep(.rounded-full) { border-radius: 6px; padding: 6px 10px; font-size: 12px; }
+@media (min-width: 1280px) {
+  .wallet-recharge :deep(form) { grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr) auto; }
+}
+@media (max-width: 767px) {
+  .wallet-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .wallet-balance { grid-column: 1 / -1; border-bottom: 1px solid var(--ui-border); }
+  .wallet-summary > div:nth-child(2) { border-left: 0; }
+  .wallet-panel :deep(.wallet-recharge.rounded-2xl.border.bg-card), .wallet-panel :deep(.wallet-transactions.rounded-2xl.border.bg-card) { padding: 16px; }
+}
+@media (max-width: 479px) {
+  .wallet-recharge :deep(form > div:nth-child(3)) { grid-column: 1 / -1; }
+  .wallet-recharge :deep(form > div:last-child) { grid-column: 1 / -1; }
+  .wallet-recharge :deep(form) { gap: 12px; }
+}
+@media (pointer: coarse) {
+  .wallet-button, .wallet-recharge :deep(button[type="submit"]), .wallet-transactions :deep(button),
+  .wallet-recharge :deep(input), .wallet-recharge :deep([role="combobox"]) { min-height: 44px; }
+}
+</style>

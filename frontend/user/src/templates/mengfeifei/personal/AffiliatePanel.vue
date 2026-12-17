@@ -1,17 +1,19 @@
 <template>
-  <div v-if="appStore.isResellerTenant" class="rounded-2xl border bg-card p-7 shadow-sm">
-    <PanelHeading :title="t('personalCenter.affiliate.title')" :description="t('personalCenter.affiliate.subtitle')" :icon="Megaphone" />
+  <div v-if="appStore.isResellerTenant" class="account-tools-panel">
+    <header class="account-tools-heading">
+      <span class="account-tools-icon"><Megaphone aria-hidden="true" /></span>
+      <div><h2>{{ t('personalCenter.affiliate.title') }}</h2><p>{{ t('personalCenter.affiliate.subtitle') }}</p></div>
+    </header>
     <Alert class="mt-5" :class="pageAlertToneClass('warning')">
       <AlertDescription>{{ t('personalCenter.affiliate.resellerUnavailable') }}</AlertDescription>
     </Alert>
   </div>
-  <div v-else class="space-y-6">
-    <div class="rounded-2xl border bg-card p-7 shadow-sm">
-      <PanelHeading :title="t('personalCenter.affiliate.title')" :description="t('personalCenter.affiliate.subtitle')" :icon="Megaphone">
-        <template #actions>
-          <Badge variant="accent" size="sm">{{ t('personalCenter.tabs.affiliate') }}</Badge>
-        </template>
-      </PanelHeading>
+  <div v-else class="affiliate-panel space-y-4">
+    <div class="account-tools-panel">
+      <header class="account-tools-heading">
+        <span class="account-tools-icon"><Megaphone aria-hidden="true" /></span>
+        <div><h2>{{ t('personalCenter.affiliate.title') }}</h2><p>{{ t('personalCenter.affiliate.subtitle') }}</p></div>
+      </header>
 
       <Alert v-if="panelAlert" class="mb-5" :variant="pageAlertVariant(panelAlert.level)" :class="pageAlertToneClass(panelAlert.level)">
         <AlertDescription>{{ panelAlert.message }}</AlertDescription>
@@ -25,33 +27,33 @@
         <Alert v-if="dashboard.status === 'disabled'" class="mb-5" :class="pageAlertToneClass('warning')">
           <AlertDescription>{{ t('personalCenter.affiliate.disabledNotice') }}</AlertDescription>
         </Alert>
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div class="rounded-xl border p-4 md:col-span-2">
+        <div class="affiliate-summary">
+          <div class="affiliate-promotion">
             <div class="text-xs text-muted-foreground">{{ t('personalCenter.affiliate.affiliateCode') }}</div>
             <div class="mt-2 flex flex-wrap items-center gap-2">
-              <span class="rounded-lg border border-border bg-muted/30 px-2 py-1 font-mono text-sm text-foreground">{{ dashboard?.affiliate_code || '-' }}</span>
+              <span class="font-mono text-sm font-semibold text-foreground">{{ dashboard?.affiliate_code || '-' }}</span>
               <Button type="button" variant="outline" size="sm" @click="copyPromotionUrl">
-                {{ t('personalCenter.affiliate.copyPromotionUrl') }}
+                <Copy class="h-3.5 w-3.5" aria-hidden="true" />{{ t('personalCenter.affiliate.copyPromotionUrl') }}
               </Button>
             </div>
-            <div class="mt-3 text-xs text-muted-foreground break-all">{{ promotionUrl }}</div>
+            <div class="affiliate-link mt-3 text-xs text-muted-foreground break-all">{{ promotionUrl }}</div>
           </div>
-          <div class="rounded-xl border p-4">
+          <div class="affiliate-stat">
             <div class="text-xs text-muted-foreground">{{ t('personalCenter.affiliate.conversionRate') }}</div>
             <div class="mt-2 text-lg font-bold text-foreground">{{ conversionRateText }}</div>
             <div class="mt-2 text-xs text-muted-foreground">
               {{ t('personalCenter.affiliate.conversionDetail', { clicks: dashboard?.click_count || 0, orders: dashboard?.valid_order_count || 0 }) }}
             </div>
           </div>
-          <div class="rounded-xl border p-4">
+          <div class="affiliate-stat">
             <div class="text-xs text-muted-foreground">{{ t('personalCenter.affiliate.pendingCommission') }}</div>
             <div class="mt-2 text-lg font-bold text-foreground">{{ dashboard?.pending_commission || '0.00' }}</div>
           </div>
-          <div class="rounded-xl border p-4">
+          <div class="affiliate-stat">
             <div class="text-xs text-muted-foreground">{{ t('personalCenter.affiliate.availableCommission') }}</div>
             <div class="mt-2 text-lg font-bold text-foreground">{{ dashboard?.available_commission || '0.00' }}</div>
           </div>
-          <div class="rounded-xl border p-4">
+          <div class="affiliate-stat">
             <div class="text-xs text-muted-foreground">{{ t('personalCenter.affiliate.withdrawnCommission') }}</div>
             <div class="mt-2 text-lg font-bold text-foreground">{{ dashboard?.withdrawn_commission || '0.00' }}</div>
           </div>
@@ -66,13 +68,14 @@
       </div>
     </div>
 
-    <div v-if="dashboard?.opened" class="rounded-2xl border bg-card p-7 shadow-sm">
+    <div v-if="dashboard?.opened" class="account-tools-panel">
       <h3 class="text-lg font-bold text-foreground">{{ t('personalCenter.affiliate.withdrawTitle') }}</h3>
       <p class="mt-1 text-sm text-muted-foreground">{{ t('personalCenter.affiliate.withdrawSubtitle') }}</p>
-      <form class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-4" @submit.prevent="handleApplyWithdraw">
+      <form class="affiliate-withdraw-form mt-5" @submit.prevent="handleApplyWithdraw">
         <div>
-          <Label class="mb-2 block">{{ t('personalCenter.affiliate.withdrawAmountLabel') }}</Label>
+          <Label for="affiliate-amount" class="mb-2 block">{{ t('personalCenter.affiliate.withdrawAmountLabel') }}</Label>
           <Input
+            id="affiliate-amount"
             v-model="withdrawForm.amount"
             type="text"
             inputmode="decimal"
@@ -81,15 +84,16 @@
           />
         </div>
         <div>
-          <Label class="mb-2 block">{{ t('personalCenter.affiliate.withdrawChannelLabel') }}</Label>
+          <Label for="affiliate-channel" class="mb-2 block">{{ t('personalCenter.affiliate.withdrawChannelLabel') }}</Label>
           <Select v-if="channelOptions.length > 0" v-model="withdrawForm.channel">
-            <SelectTrigger class="h-11 w-full"><SelectValue :placeholder="t('personalCenter.affiliate.withdrawChannelPlaceholder')" /></SelectTrigger>
+            <SelectTrigger id="affiliate-channel" class="h-11 w-full"><SelectValue :placeholder="t('personalCenter.affiliate.withdrawChannelPlaceholder')" /></SelectTrigger>
             <SelectContent>
               <SelectItem v-for="channel in channelOptions" :key="channel" :value="channel">{{ channel }}</SelectItem>
             </SelectContent>
           </Select>
           <Input
             v-else
+            id="affiliate-channel"
             v-model="withdrawForm.channel"
             type="text"
             class="h-11"
@@ -97,8 +101,9 @@
           />
         </div>
         <div>
-          <Label class="mb-2 block">{{ t('personalCenter.affiliate.withdrawAccountLabel') }}</Label>
+          <Label for="affiliate-account" class="mb-2 block">{{ t('personalCenter.affiliate.withdrawAccountLabel') }}</Label>
           <Input
+            id="affiliate-account"
             v-model="withdrawForm.account"
             type="text"
             class="h-11"
@@ -113,18 +118,23 @@
       </form>
     </div>
 
-    <div v-if="dashboard?.opened" class="rounded-2xl border bg-card p-7 shadow-sm">
+    <MengFeifeiHighlight v-if="dashboard?.opened" class="affiliate-record-tabs flex gap-1 rounded-lg border bg-card p-1">
+      <button type="button" :aria-pressed="activeRecord === 'commissions'" @click="activeRecord = 'commissions'">{{ t('personalCenter.affiliate.commissionTitle') }}</button>
+      <button type="button" :aria-pressed="activeRecord === 'withdraws'" @click="activeRecord = 'withdraws'">{{ t('personalCenter.affiliate.withdrawRecordTitle') }}</button>
+    </MengFeifeiHighlight>
+
+    <div v-if="dashboard?.opened" v-show="activeRecord === 'commissions'" class="account-tools-panel affiliate-records affiliate-commission-records">
       <div class="mb-4 flex items-center justify-between">
         <h3 class="text-lg font-bold text-foreground">{{ t('personalCenter.affiliate.commissionTitle') }}</h3>
         <Button type="button" variant="outline" size="sm" @click="loadCommissions(commissionsPagination.page)">
-          {{ t('orders.filters.refresh') }}
+          <RotateCw class="h-3.5 w-3.5" aria-hidden="true" />{{ t('orders.filters.refresh') }}
         </Button>
       </div>
 
       <div v-if="commissionsLoading" class="space-y-3">
         <div v-for="idx in 3" :key="idx" class="h-14 animate-pulse rounded-xl border bg-muted"></div>
       </div>
-      <div v-else-if="commissions.length === 0" class="rounded-xl border border-dashed px-4 py-6 text-sm text-muted-foreground">
+      <div v-else-if="commissions.length === 0" class="affiliate-empty rounded-xl border border-dashed px-4 py-6 text-sm text-muted-foreground">
         {{ t('personalCenter.affiliate.commissionEmpty') }}
       </div>
       <div v-else class="overflow-x-auto rounded-xl border">
@@ -161,18 +171,18 @@
       />
     </div>
 
-    <div v-if="dashboard?.opened" class="rounded-2xl border bg-card p-7 shadow-sm">
+    <div v-if="dashboard?.opened" v-show="activeRecord === 'withdraws'" class="account-tools-panel affiliate-records affiliate-withdraw-records">
       <div class="mb-4 flex items-center justify-between">
         <h3 class="text-lg font-bold text-foreground">{{ t('personalCenter.affiliate.withdrawRecordTitle') }}</h3>
         <Button type="button" variant="outline" size="sm" @click="loadWithdraws(withdrawsPagination.page)">
-          {{ t('orders.filters.refresh') }}
+          <RotateCw class="h-3.5 w-3.5" aria-hidden="true" />{{ t('orders.filters.refresh') }}
         </Button>
       </div>
 
       <div v-if="withdrawsLoading" class="space-y-3">
         <div v-for="idx in 3" :key="idx" class="h-14 animate-pulse rounded-xl border bg-muted"></div>
       </div>
-      <div v-else-if="withdraws.length === 0" class="rounded-xl border border-dashed px-4 py-6 text-sm text-muted-foreground">
+      <div v-else-if="withdraws.length === 0" class="affiliate-empty rounded-xl border border-dashed px-4 py-6 text-sm text-muted-foreground">
         {{ t('personalCenter.affiliate.withdrawEmpty') }}
       </div>
       <div v-else class="overflow-x-auto rounded-xl border">
@@ -214,8 +224,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Megaphone } from 'lucide-vue-next'
-import PanelHeading from '../../../components/shared/PanelHeading.vue'
+import { Copy, Megaphone, RotateCw } from 'lucide-vue-next'
+import MengFeifeiHighlight from '../components/MengFeifeiHighlight.vue'
 import { affiliateAPI, type AffiliateCommissionData, type AffiliateDashboardData, type AffiliateWithdrawData } from '../../../api'
 import {
   AFFILIATE_COMMISSION_STATUS_AVAILABLE,
@@ -241,6 +251,8 @@ import PaginationNav from '../../../components/PaginationNav.vue'
 const { t } = useI18n()
 const appStore = useAppStore()
 
+// custom: 记录切换只影响展示，分页及请求沿用原逻辑。
+const activeRecord = ref<'commissions' | 'withdraws'>('commissions')
 const loading = ref(true)
 const opening = ref(false)
 const submittingWithdraw = ref(false)
@@ -478,3 +490,36 @@ onMounted(() => {
   initialize()
 })
 </script>
+
+<style scoped>
+.affiliate-summary { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 0; }
+.affiliate-promotion { grid-column: 1 / -1; min-width: 0; padding: 16px; margin-bottom: 20px; border-radius: 8px; background: var(--ui-bg-soft); }
+.affiliate-stat { min-width: 0; padding: 4px 16px; font-variant-numeric: tabular-nums; }
+.affiliate-stat + .affiliate-stat { border-left: 1px solid var(--ui-border); }
+.affiliate-link { overflow-wrap: anywhere; }
+.affiliate-withdraw-form { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr) auto; gap: 16px; align-items: end; }
+.affiliate-withdraw-form > div { min-width: 0; }
+.affiliate-withdraw-form :deep([role="combobox"]) { height: 32px; border-radius: 6px; font-size: 12px; box-shadow: none; }
+.affiliate-panel :deep(h3) { font-size: 16px; line-height: 24px; font-weight: 600; }
+.affiliate-panel :deep(h3 + p) { font-size: 12px; }
+.affiliate-record-tabs > button { min-height: 32px; flex: 1; padding: 6px 12px; font-size: 12px; color: var(--ui-text-secondary); border-radius: 6px; }
+.affiliate-record-tabs > button:hover, .affiliate-record-tabs > button[aria-pressed="true"] { color: var(--ui-text-primary); font-weight: 600; }
+.affiliate-record-tabs > button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+.affiliate-records :deep(table) { min-width: 560px; }
+.affiliate-records :deep(th) { height: 40px; font-size: 12px; padding: 10px 12px; white-space: nowrap; }
+.affiliate-records :deep(td) { padding: 12px; }
+.affiliate-commission-records :deep(th:nth-child(2)), .affiliate-commission-records :deep(td:nth-child(2)),
+.affiliate-withdraw-records :deep(th:first-child), .affiliate-withdraw-records :deep(td:first-child) { text-align: right; white-space: nowrap; }
+.affiliate-empty { padding: 32px 16px; text-align: center; }
+@media (max-width: 767px) {
+  .affiliate-summary { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 20px; }
+  .affiliate-stat:nth-child(4) { border-left: 0; }
+  .affiliate-stat { padding-inline: 12px; }
+  .affiliate-promotion { margin-bottom: 0; }
+  .affiliate-withdraw-form { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .affiliate-withdraw-form > div:nth-child(3) { grid-column: 1 / -1; }
+  .affiliate-withdraw-form > div:last-child { grid-column: 1 / -1; justify-content: flex-end; }
+  .affiliate-withdraw-form :deep(button[type="submit"]) { width: auto; }
+}
+@media (pointer: coarse) { .affiliate-record-tabs > button, .affiliate-withdraw-form :deep([role="combobox"]) { min-height: 44px; } }
+</style>

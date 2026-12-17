@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-6">
+  <div class="reseller-page space-y-5">
     <ResellerSectionHeader
       :title="t('resellerConsole.products.title')"
       :description="t('resellerConsole.products.description')"

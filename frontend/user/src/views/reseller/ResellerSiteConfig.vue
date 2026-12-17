@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-6">
+  <div class="reseller-page space-y-5">
     <ResellerSectionHeader
       :title="t('resellerConsole.site.title')"
       :description="t('resellerConsole.site.description')"
@@ -72,7 +72,7 @@
       </div>
     </Card>
 
-    <ResellerSiteConfigPanel :embedded="true" />
+    <ResellerSiteConfigPanel class="reseller-site-editor" :embedded="true" />
   </div>
 </template>
 

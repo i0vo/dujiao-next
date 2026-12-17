@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-5">
+  <div class="reseller-page space-y-5">
     <ResellerSectionHeader :title="t('resellerConsole.orders.title')" :description="t('resellerConsole.orders.description')" />
 
     <div v-if="stats" class="grid grid-cols-1 gap-4 sm:grid-cols-3">

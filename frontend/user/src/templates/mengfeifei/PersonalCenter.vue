@@ -1,10 +1,10 @@
 <template>
-  <div class="relative min-h-screen overflow-hidden bg-background text-foreground pt-24 pb-16">
+  <div class="personal-page relative min-h-screen bg-background text-foreground pt-24 pb-16">
     <div class="container relative z-10 mx-auto px-4">
-      <header class="theme-float relative mb-5 overflow-hidden rounded-[22px] bg-card md:rounded-[28px] lg:mb-6">
-        <div class="relative flex flex-col gap-6 p-6 lg:flex-row lg:items-center lg:justify-between lg:p-8">
+      <header class="relative mb-5 overflow-hidden rounded-xl border bg-card lg:mb-6">
+        <div class="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between lg:p-6">
           <div class="flex min-w-0 items-center gap-4">
-            <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-foreground text-2xl font-bold text-background">
+            <div class="account-avatar flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border text-2xl font-bold" role="img" :aria-label="t('personalCenter.accountSummary.avatar', { name: userProfileStore.displayName })">
               {{ displayInitial }}
             </div>
             <div class="min-w-0">
@@ -18,62 +18,57 @@
 
           <div class="relative flex flex-wrap items-center gap-2">
             <Badge :variant="emailVerifiedVariant" size="sm">{{ emailVerifiedLabel }}</Badge>
-            <span
-              v-if="userProfileStore.currentLevel"
-              class="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-foreground"
-            >
-              <img v-if="isImagePath(userProfileStore.currentLevel?.icon)" :src="getImageUrl(userProfileStore.currentLevel!.icon)" class="h-3.5 w-3.5 object-contain" alt="" />
-              <span v-else-if="userProfileStore.currentLevel?.icon">{{ userProfileStore.currentLevel.icon }}</span>
-              <Crown v-else class="h-3.5 w-3.5" />
-              {{ levelName(userProfileStore.currentLevel) }}
-            </span>
+
           </div>
         </div>
+        <dl class="account-summary grid grid-cols-2 border-t lg:grid-cols-5" :aria-label="t('personalCenter.accountSummary.title')">
+          <div class="account-stat">
+            <dt><Wallet class="h-4 w-4" aria-hidden="true" />{{ t('personalCenter.wallet.balanceLabel') }}</dt>
+            <dd class="tabular-nums">{{ walletBalance === null ? '—' : formatMoney(walletBalance, currency) }}</dd>
+          </div>
+          <div class="account-stat">
+            <dt><Crown class="h-4 w-4" aria-hidden="true" />{{ t('personalCenter.memberLevel.currentLevel') }}</dt>
+            <dd>{{ userProfileStore.loadingProfile ? '—' : levelName(userProfileStore.currentLevel) }}</dd>
+          </div>
+          <div class="account-stat">
+            <dt><Percent class="h-4 w-4" aria-hidden="true" />{{ t('personalCenter.memberLevel.discountRate') }}</dt>
+            <dd>{{ userProfileStore.loadingProfile ? '—' : discountText }}</dd>
+          </div>
+          <div class="account-stat" :title="t('personalCenter.accountSummary.paidHint')">
+            <dt><ShoppingBag class="h-4 w-4" aria-hidden="true" />{{ t('personalCenter.accountSummary.paid') }}</dt>
+            <dd class="tabular-nums">{{ userProfileStore.profile ? formatMoney(String(userProfileStore.profile.total_spent ?? 0), currency) : '—' }}</dd>
+          </div>
+          <div class="account-stat account-api" aria-live="polite">
+            <dt><KeyRound class="h-4 w-4" aria-hidden="true" />{{ t('personalCenter.accountSummary.api') }}</dt>
+            <dd><Badge :variant="apiActive === true ? 'success' : 'neutral'" size="sm" class="rounded-md">
+              <span class="mr-1.5 h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></span>
+              {{ apiActive === null ? '—' : t(apiActive ? 'personalCenter.accountSummary.active' : 'personalCenter.accountSummary.inactive') }}
+            </Badge></dd>
+          </div>
+        </dl>
+        <p v-if="summaryError" role="status" class="border-t px-5 py-3 text-xs text-destructive lg:px-6">{{ summaryError }}</p>
       </header>
 
-      <div class="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
-        <aside class="lg:col-span-3">
-          <div class="theme-float rounded-[22px] bg-card p-2 lg:sticky lg:top-24">
-            <div class="hidden flex-col gap-0.5 lg:flex">
+      <div class="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-6">
+        <aside class="min-w-0">
+          <nav :aria-label="t('personalCenter.title')" class="rounded-xl border bg-card p-2 lg:sticky lg:top-24">
+            <MengFeifeiHighlight class="personal-navigation flex gap-1 overflow-x-auto rounded-lg scrollbar-hide lg:flex-col lg:overflow-visible">
               <button
                 v-for="item in visibleSectionItems"
                 :key="item.key"
                 type="button"
                 @click="switchSection(item.key)"
-                class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary"
-                :class="currentSection === item.key
-                  ? 'bg-foreground text-background'
-                  : 'text-muted-foreground hover:bg-secondary hover:text-foreground'"
+                class="personal-nav-item flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg px-3 text-left text-sm text-muted-foreground transition-colors focus-visible:outline-2 focus-visible:outline-primary lg:w-full"
                 :aria-current="currentSection === item.key ? 'page' : undefined"
               >
                 <component :is="item.icon" class="h-4 w-4 shrink-0" />
                 <span class="truncate">{{ t(item.label) }}</span>
               </button>
-            </div>
-
-            <div class="lg:hidden">
-              <div class="flex gap-1 overflow-x-auto scrollbar-hide">
-                <button
-                  v-for="item in visibleSectionItems"
-                  :key="item.key"
-                  type="button"
-                  @click="switchSection(item.key)"
-                  class="h-9 shrink-0 rounded-full px-3.5 text-[13px] font-semibold transition-colors"
-                  :class="currentSection === item.key
-                    ? 'bg-foreground text-background'
-                    : 'text-muted-foreground hover:bg-secondary hover:text-foreground'"
-                >
-                  <span class="flex items-center gap-1.5">
-                    <component :is="item.icon" class="h-3.5 w-3.5" />
-                    <span>{{ t(item.label) }}</span>
-                  </span>
-                </button>
-              </div>
-            </div>
-          </div>
+            </MengFeifeiHighlight>
+          </nav>
         </aside>
 
-        <section class="pc-panels space-y-5 lg:col-span-9">
+        <section class="pc-panels min-w-0 space-y-5">
           <Alert
             v-if="globalAlert"
             :variant="pageAlertVariant(globalAlert.level)"
@@ -313,8 +308,13 @@
 </template>
 
 <script setup lang="ts">
+import './styles/personalTools.css'
+import { computed, onMounted, ref, watch } from 'vue'
+import { apiCredentialAPI } from '../../api'
+import { walletAPI } from '../../api/wallet'
+import { useAppStore } from '../../stores/app'
 import { useI18n } from 'vue-i18n'
-import { ChevronRight, Crown, ShoppingBag, ShieldCheck, Percent, BadgePercent } from 'lucide-vue-next'
+import { ChevronRight, Crown, ShoppingBag, ShieldCheck, Percent, BadgePercent, Wallet, KeyRound } from 'lucide-vue-next'
 import { getImageUrl } from '../../utils/image'
 import { pageAlertVariant, pageAlertToneClass } from '../../utils/alerts'
 import StatCard from '../../components/shared/StatCard.vue'
@@ -324,6 +324,7 @@ import { Button } from '@/components/ui/button'
 import ProfilePanel from './personal/ProfilePanel.vue'
 import SecurityPanel from './personal/SecurityPanel.vue'
 import OrdersPanel from './personal/OrdersPanel.vue'
+import MengFeifeiHighlight from './components/MengFeifeiHighlight.vue'
 import WalletPanel from './personal/WalletPanel.vue'
 import GiftCardPanel from './personal/GiftCardPanel.vue'
 import AffiliatePanel from './personal/AffiliatePanel.vue'
@@ -342,9 +343,49 @@ const {
   emailVerifiedLabel, emailVerifiedVariant, discountText, isImagePath, levelName, exclusivePriceItems,
   visibleExclusivePriceItems, hasMoreExclusivePrices, exclusivePriceExpanded, toggleExclusivePrices,
 } = usePersonalCenter(() => props.section)
+
+// custom: 头部仅查询余额和 API 状态，不生成或激活凭证；切回相关面板后刷新摘要。
+const appStore = useAppStore()
+const currency = computed(() => String(appStore.config?.currency || 'CNY'))
+const walletBalance = ref<string | null>(null)
+const apiActive = ref<boolean | null>(null)
+const summaryError = ref('')
+let summaryRequest = 0
+const loadAccountSummary = async () => {
+  const request = ++summaryRequest
+  const results = await Promise.allSettled([walletAPI.account(), apiCredentialAPI.getMy()])
+  if (request !== summaryRequest) return
+  const [wallet, credential] = results
+  walletBalance.value = wallet.status === 'fulfilled' ? wallet.value.data.data.balance : null
+  apiActive.value = credential.status === 'fulfilled'
+    ? credential.value.data.data?.status === 'approved' && credential.value.data.data?.is_active === true
+    : null
+  summaryError.value = results.some(result => result.status === 'rejected') ? t('personalCenter.accountSummary.loadFailed') : ''
+}
+onMounted(loadAccountSummary)
+watch(() => props.section, loadAccountSummary)
 </script>
 
 <style scoped>
+.account-avatar { color: var(--ui-accent); background: var(--ui-accent-soft); border-color: color-mix(in srgb, var(--ui-accent) 20%, transparent); }
+.account-stat { min-width: 0; padding: 20px 24px; }
+.account-stat + .account-stat { border-left: 1px solid var(--ui-border); }
+.account-stat dt { display: flex; align-items: center; gap: 8px; color: var(--ui-text-secondary); font-size: 12px; }
+.account-stat dt svg { flex-shrink: 0; }
+.account-stat dd { margin-top: 12px; overflow-wrap: anywhere; font-size: 16px; font-weight: 600; color: var(--ui-text-primary); }
+@media (max-width: 1023px) {
+  .account-stat { padding: 16px 20px; }
+  .account-stat:nth-child(odd) { border-left: 0; }
+  .account-stat:nth-child(n+3) { border-top: 1px solid var(--ui-border); }
+  .account-api { grid-column: span 2; display: flex; align-items: center; justify-content: space-between; }
+  .account-api dd { margin-top: 0; }
+}
+
+.personal-nav-item[aria-current="page"], .personal-nav-item:hover, .personal-nav-item:focus-visible {
+  color: var(--ui-text-primary);
+  font-weight: 600;
+}
+.personal-navigation :deep(.feifei-highlight-background) { border-radius: 8px; }
 /* shortcut: 面板与 vault 共用，这里在外壳作用域内把主题色改指向墨色，面板里的按钮、选项卡、图标底随之变墨色；
    弹到 body 的弹窗不在作用域内，仍是主题蓝。 */
 /* 面板主色改墨色的变量覆盖在 style.css（.pc-panels 与弹窗共用一份） */

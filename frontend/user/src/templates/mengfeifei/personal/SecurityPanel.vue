@@ -1,67 +1,70 @@
 <template>
-  <div class="space-y-6">
-    <div class="rounded-2xl border bg-card p-7 shadow-sm">
-      <PanelHeading
-        :title="t('personalCenter.security.title')"
-        :description="requiresOldEmailCode ? t('personalCenter.security.subtitle') : t('personalCenter.security.subtitleBindOnly')"
-        :icon="ShieldCheck"
-      >
-        <template #actions>
-          <Badge variant="accent" size="sm">{{ t('personalCenter.tabs.security') }}</Badge>
-        </template>
-      </PanelHeading>
+  <div class="security-panel">
+    <section class="security-account">
+      <header class="security-heading">
+        <span><ShieldCheck aria-hidden="true" /></span>
+        <div>
+          <h2>{{ t('personalCenter.security.title') }}</h2>
+          <p>{{ requiresOldEmailCode ? t('personalCenter.security.subtitle') : t('personalCenter.security.subtitleBindOnly') }}</p>
+        </div>
+      </header>
 
       <Alert v-if="securityAlert" class="mb-5" :variant="pageAlertVariant(securityAlert.level)" :class="pageAlertToneClass(securityAlert.level)">
         <AlertDescription>{{ securityAlert.message }}</AlertDescription>
       </Alert>
 
-      <TelegramBindingSection
-        :telegram-enabled="telegramEnabled"
-        :telegram-bound="telegramBound"
-        :loading-telegram-binding="userProfileStore.loadingTelegramBinding"
-        :avatar-url="userProfileStore.telegramBinding?.avatar_url || ''"
-        :telegram-display-name="telegramDisplayName"
-        :provider-user-id="userProfileStore.telegramBinding?.provider_user_id || '-'"
-        :formatted-auth-at="formatDate(userProfileStore.telegramBinding?.auth_at) || '-'"
-        :unbinding-telegram="userProfileStore.unbindingTelegram"
-        :can-unbind-telegram="canUnbindTelegram"
-        :show-telegram-mini-app-entry="showTelegramMiniAppEntry"
-        :show-mini-app-bind-action="showMiniAppBindAction"
-        :show-telegram-widget="showTelegramWidget"
-        :show-telegram-oidc-bind="showTelegramOidcBind"
-        :binding-telegram="userProfileStore.bindingTelegram"
-        :mini-app-init-data="miniAppInitData"
-        ref="telegramSectionRef"
-        @unbind="handleUnbindTelegram"
-        @mini-app-bind="handleTelegramMiniAppBind"
-        @open-mini-app-entry="openTelegramMiniAppEntry"
-        @oidc-bind="startTelegramOidcBind"
-      />
+      <div class="security-identities">
+        <TelegramBindingSection
+          class="security-identity"
+          :telegram-enabled="telegramEnabled"
+          :telegram-bound="telegramBound"
+          :loading-telegram-binding="userProfileStore.loadingTelegramBinding"
+          :avatar-url="userProfileStore.telegramBinding?.avatar_url || ''"
+          :telegram-display-name="telegramDisplayName"
+          :provider-user-id="userProfileStore.telegramBinding?.provider_user_id || '-'"
+          :formatted-auth-at="formatDate(userProfileStore.telegramBinding?.auth_at) || '-'"
+          :unbinding-telegram="userProfileStore.unbindingTelegram"
+          :can-unbind-telegram="canUnbindTelegram"
+          :show-telegram-mini-app-entry="showTelegramMiniAppEntry"
+          :show-mini-app-bind-action="showMiniAppBindAction"
+          :show-telegram-widget="showTelegramWidget"
+          :show-telegram-oidc-bind="showTelegramOidcBind"
+          :binding-telegram="userProfileStore.bindingTelegram"
+          :mini-app-init-data="miniAppInitData"
+          ref="telegramSectionRef"
+          @unbind="handleUnbindTelegram"
+          @mini-app-bind="handleTelegramMiniAppBind"
+          @open-mini-app-entry="openTelegramMiniAppEntry"
+          @oidc-bind="startTelegramOidcBind"
+        />
 
-      <GoogleBindingSection
-        :google-enabled="googleAuthorizationEnabled"
-        :google-bound="googleBound"
-        :loading-google-binding="userProfileStore.loadingGoogleBinding"
-        :client-id="googleClientID"
-        :locale="googleButtonLocale"
-        :avatar-url="userProfileStore.googleBinding?.avatar_url || ''"
-        :google-display-name="googleDisplayName"
-        :email="userProfileStore.googleBinding?.email || userProfileStore.googleBinding?.username || ''"
-        :provider-user-id="userProfileStore.googleBinding?.provider_user_id || '-'"
-        :formatted-auth-at="formatDate(userProfileStore.googleBinding?.auth_at) || '-'"
-        :binding-google="userProfileStore.bindingGoogle"
-        :unbinding-google="userProfileStore.unbindingGoogle"
-        :can-unbind-google="canUnbindGoogle"
-        :is-telegram-mini-app="isTelegramMiniApp"
-        :google-ux-mode="googleIdentityUXMode"
-        :google-login-uri="googleRedirectLoginURI"
-        :prepare-redirect="prepareGoogleRedirectBind"
-        @credential="handleGoogleBind"
-        @script-error="handleGoogleScriptError"
-        @unbind="handleUnbindGoogle"
-      />
+        <GoogleBindingSection
+          class="security-identity"
+          :google-enabled="googleAuthorizationEnabled"
+          :google-bound="googleBound"
+          :loading-google-binding="userProfileStore.loadingGoogleBinding"
+          :client-id="googleClientID"
+          :locale="googleButtonLocale"
+          :avatar-url="userProfileStore.googleBinding?.avatar_url || ''"
+          :google-display-name="googleDisplayName"
+          :email="userProfileStore.googleBinding?.email || userProfileStore.googleBinding?.username || ''"
+          :provider-user-id="userProfileStore.googleBinding?.provider_user_id || '-'"
+          :formatted-auth-at="formatDate(userProfileStore.googleBinding?.auth_at) || '-'"
+          :binding-google="userProfileStore.bindingGoogle"
+          :unbinding-google="userProfileStore.unbindingGoogle"
+          :can-unbind-google="canUnbindGoogle"
+          :is-telegram-mini-app="isTelegramMiniApp"
+          :google-ux-mode="googleIdentityUXMode"
+          :google-login-uri="googleRedirectLoginURI"
+          :prepare-redirect="prepareGoogleRedirectBind"
+          @credential="handleGoogleBind"
+          @script-error="handleGoogleScriptError"
+          @unbind="handleUnbindGoogle"
+        />
+      </div>
 
       <EmailChangeForm
+        class="security-email"
         :current-email-display="currentEmailDisplay"
         :requires-old-email-code="requiresOldEmailCode"
         v-model:new-email="securityForm.newEmail"
@@ -75,14 +78,10 @@
         @send-old-code="handleSendOldCode"
         @send-new-code="handleSendNewCode"
       />
-    </div>
-
-    <LoginHistorySection
-      :loading="userProfileStore.loadingLoginLogs"
-      :logs="userProfileStore.recentLoginLogs"
-    />
+    </section>
 
     <PasswordChangeForm
+      class="security-password"
       v-if="canManagePassword"
       :requires-old-password="requiresOldPassword"
       v-model:old-password="passwordForm.oldPassword"
@@ -92,7 +91,13 @@
       @submit="handleChangePassword"
     />
 
-    <TwoFactorSection v-if="canManagePassword" />
+    <TwoFactorSection v-if="canManagePassword" class="security-twofa" />
+
+    <LoginHistorySection
+      class="security-history"
+      :loading="userProfileStore.loadingLoginLogs"
+      :logs="userProfileStore.recentLoginLogs"
+    />
   </div>
 </template>
 
@@ -102,9 +107,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ShieldCheck } from 'lucide-vue-next'
 import { pageAlertVariant, pageAlertToneClass, type PageAlert } from '../../../utils/alerts'
-import PanelHeading from '../../../components/shared/PanelHeading.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
 import { userProfileAPI } from '../../../api/user'
 import type { TelegramAuthPayload } from '../../../api'
 import { useAppStore } from '../../../stores/app'
@@ -652,3 +655,47 @@ watch([showTelegramWidget, telegramBotUsername], () => {
   renderTelegramWidget()
 })
 </script>
+
+<style scoped>
+/* custom: 仅为 mengfeifei 调整共享安全表单的排版，不改变验证及绑定流程。 */
+.security-panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.security-account, .security-panel :deep(.security-password.rounded-2xl.border.bg-card),
+.security-panel :deep(.security-twofa.rounded-2xl.border.bg-card), .security-panel :deep(.security-history.rounded-2xl.border.bg-card) {
+  min-width: 0; padding: 20px; border: 1px solid var(--ui-border); border-radius: 12px; background: var(--ui-bg-elevated); box-shadow: none;
+}
+.security-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+.security-heading > span { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 8px; background: var(--ui-bg-muted); color: var(--ui-text-secondary); }
+.security-heading svg { width: 18px; height: 18px; }
+.security-heading h2, .security-panel :deep(h3) { font-size: 16px; line-height: 24px; font-weight: 600; }
+.security-heading p { margin-top: 4px; font-size: 12px; color: var(--ui-text-muted); }
+.security-identities { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); border-bottom: 1px solid var(--ui-border); margin-bottom: 20px; padding-bottom: 20px; gap: 20px; }
+.security-panel :deep(.security-identity) { min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; }
+.security-panel :deep(.security-identity + .security-identity) { padding-left: 20px; border-left: 1px solid var(--ui-border); }
+.security-panel :deep(.security-identity .rounded-xl.bg-card) { border: 0; padding: 12px 0 0; background: transparent; border-radius: 0; }
+.security-panel :deep(.security-identity p) { overflow-wrap: anywhere; }
+.security-panel :deep(.security-identity .min-w-0), .security-panel :deep(form > div) { min-width: 0; }
+.security-panel :deep(label) { font-size: 12px; line-height: 16px; color: var(--ui-text-secondary); }
+.security-panel :deep(input) { height: 32px; min-width: 0; border-radius: 6px; font-size: 12px; box-shadow: none; }
+.security-panel :deep(button) { min-height: 32px; height: auto; padding: 6px 10px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; }
+.security-panel :deep(.space-y-6 > :not([hidden]) ~ :not([hidden])) { margin-top: 16px; }
+.security-panel :deep(form .border-t) { padding-top: 16px; display: flex; justify-content: flex-end; }
+.security-panel :deep(.security-email) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.security-panel :deep(.security-email.space-y-6 > div:nth-child(n)) { margin: 0; }
+.security-panel :deep(.security-email > div:nth-child(n+3)) { grid-column: 1 / -1; }
+.security-panel :deep(.security-email .flex-col) { flex-direction: row; align-items: center; }
+.security-panel :deep(.security-email button) { flex-shrink: 0; }
+.security-panel :deep(.security-password form) { margin-top: 20px; }
+.security-panel :deep(.security-password > p), .security-panel :deep(.security-twofa h3 + p) { font-size: 12px; }
+.security-panel :deep(.security-history > div:first-child) { gap: 8px; flex-wrap: wrap; }
+.security-panel :deep(.security-history table) { min-width: 560px; }
+.security-panel :deep(.security-history th), .security-panel :deep(.security-history td) { padding: 12px; font-size: 12px; }
+.security-panel :deep(.security-history th) { height: 40px; white-space: nowrap; }
+.security-panel :deep(.security-history td:last-child) { overflow-wrap: anywhere; max-width: 220px; }
+@media (max-width: 767px) {
+  .security-account, .security-panel :deep(.security-password.rounded-2xl.border.bg-card), .security-panel :deep(.security-twofa.rounded-2xl.border.bg-card), .security-panel :deep(.security-history.rounded-2xl.border.bg-card) { padding: 16px; }
+  .security-identities { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  .security-panel :deep(.security-identity + .security-identity) { padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--ui-border); }
+  .security-panel :deep(.security-email) { grid-template-columns: minmax(0,1fr); }
+}
+@media (pointer: coarse) { .security-panel :deep(input), .security-panel :deep(button) { min-height: 44px; } }
+</style>

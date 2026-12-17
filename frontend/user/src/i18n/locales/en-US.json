@@ -305,6 +305,10 @@
   },
   "navbar": {
     "toggleTheme": "Toggle theme",
+    "toggleBackground": "Toggle background",
+    "backgroundGalaxy": "Switch to galaxy background",
+    "backgroundSnow": "Switch to snow background",
+    "backgroundNone": "Turn background effects off",
     "cart": "Cart",
     "login": "Login",
     "personalCenter": "Personal Center",
@@ -323,6 +327,16 @@
     "me": "Me"
   },
   "personalCenter": {
+    "accountSummary": {
+      "title": "Account overview",
+      "avatar": "Avatar for {name}",
+      "paid": "Total paid",
+      "paidHint": "Total spending after refunds",
+      "api": "API status",
+      "active": "Active",
+      "inactive": "Inactive",
+      "loadFailed": "Some account information could not be loaded. Refresh to retry."
+    },
     "title": "Personal Center",
     "subtitle": "Manage profile, security settings and recent orders",
     "tabs": {

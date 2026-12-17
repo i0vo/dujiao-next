@@ -3,7 +3,7 @@
     class="rounded-xl border bg-card p-4 shadow-sm"
     @submit.prevent="$emit('search')"
   >
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="reseller-filter-fields grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <slot name="fields" />
     </div>
     <div class="mt-3 flex flex-wrap items-center justify-end gap-2">

@@ -1,13 +1,13 @@
 <template>
   <div class="min-h-screen bg-background pb-16 pt-24 text-foreground">
-    <div class="container mx-auto max-w-3xl px-4">
+    <div class="container mx-auto px-4" :class="isNotice ? 'max-w-5xl md:pt-8' : 'max-w-3xl'">
       <div v-if="loading" class="space-y-5">
         <div class="theme-skeleton h-5 w-1/3 rounded"></div>
         <div class="theme-skeleton h-96 rounded-[22px]"></div>
       </div>
 
       <article v-else-if="post">
-        <nav class="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
+        <nav class="mb-6 flex min-w-0 items-center gap-2 text-sm text-muted-foreground" :class="{ 'md:mb-8': isNotice }">
           <router-link to="/" class="transition-colors hover:text-foreground">{{ t('nav.home') }}</router-link>
           <span aria-hidden="true">/</span>
           <router-link :to="backLink" class="transition-colors hover:text-foreground">{{ post.type === 'blog' ? t('nav.blog') : t('nav.notice') }}</router-link>
@@ -15,14 +15,14 @@
           <span class="min-w-0 truncate text-foreground">{{ getLocalizedText(post.title) }}</span>
         </nav>
 
-        <div class="theme-float rounded-[22px] bg-card p-5 md:rounded-[28px] md:p-10">
-          <header>
+        <div :class="isNotice ? 'notice-article' : 'theme-float rounded-[22px] bg-card p-5 md:rounded-[28px] md:p-10'">
+          <header :class="{ 'border-b border-border/70 pb-8 md:pb-10': isNotice }">
             <p class="flex items-center gap-2 text-[13px] text-muted-foreground">
-              <span class="rounded-full bg-secondary px-2.5 py-0.5 font-medium text-foreground">{{ post.type === 'blog' ? t('nav.blog') : t('nav.notice') }}</span>
-              <time class="tabular-nums">{{ formatDate(post.published_at) }}</time>
+              <span :class="isNotice ? 'font-medium text-primary' : 'rounded-full bg-secondary px-2.5 py-0.5 font-medium text-foreground'">{{ post.type === 'blog' ? t('nav.blog') : t('nav.notice') }}</span>
+              <time :datetime="post.published_at" class="tabular-nums">{{ formatDate(post.published_at) }}</time>
             </p>
-            <h1 class="post-title mt-4 text-[28px] font-bold md:text-[40px]">{{ getLocalizedText(post.title) }}</h1>
-            <p v-if="post.summary" class="mt-4 text-[17px] leading-relaxed text-muted-foreground">{{ getLocalizedText(post.summary) }}</p>
+            <h1 class="post-title mt-4 break-words font-bold" :class="isNotice ? 'max-w-3xl text-3xl md:text-4xl' : 'text-[28px] md:text-[40px]'">{{ getLocalizedText(post.title) }}</h1>
+            <p v-if="getLocalizedText(post.summary)" class="mt-4 break-words leading-relaxed text-muted-foreground" :class="isNotice ? 'max-w-2xl text-base' : 'text-[17px]'">{{ getLocalizedText(post.summary) }}</p>
           </header>
 
           <img
@@ -34,7 +34,8 @@
 
           <div
             v-html="processHtmlForDisplay(getLocalizedText(post.content))"
-            class="prose max-w-none theme-prose mt-8 border-t pt-8 dark:prose-invert md:prose-lg"
+            class="prose theme-prose dark:prose-invert"
+            :class="isNotice ? 'notice-content mx-auto mt-8 max-w-3xl md:mt-10' : 'mt-8 max-w-none border-t pt-8 md:prose-lg'"
           ></div>
 
           <section v-if="relatedProducts.length" class="mt-10 border-t pt-8">
@@ -58,8 +59,8 @@
             </div>
           </section>
 
-          <footer class="mt-10 border-t pt-6">
-            <router-link :to="backLink" class="theme-pill-link pl-2.5 pr-3.5">
+          <footer class="mt-10 border-t border-border/70 pt-6">
+            <router-link :to="backLink" :class="isNotice ? 'inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none' : 'theme-pill-link pl-2.5 pr-3.5'">
               <ChevronLeft class="h-3.5 w-3.5" aria-hidden="true" />{{ backText }}
             </router-link>
           </footer>
@@ -78,6 +79,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertCircle, ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import { getImageUrl } from '../../utils/image'
@@ -90,6 +92,8 @@ const { t } = useI18n()
 const {
   loading, post, relatedProducts, getLocalizedText, formatDate, formatPrice, backLink, backText,
 } = useBlogDetail()
+
+const isNotice = computed(() => post.value?.type === 'notice')
 </script>
 
 <style scoped>
@@ -97,5 +101,40 @@ const {
   line-height: 1.15;
   letter-spacing: -0.02em;
   text-wrap: balance;
+}
+
+.notice-article {
+  overflow-wrap: anywhere;
+}
+
+.notice-article .post-title {
+  line-height: 1.3;
+}
+
+.notice-content {
+  line-height: 1.9;
+}
+
+.notice-content :deep(h2) {
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+.notice-content :deep(h3) {
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.notice-content :deep(> :first-child) {
+  margin-top: 0;
+}
+
+.notice-content :deep(pre),
+.notice-content :deep(table) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
 }
 </style>

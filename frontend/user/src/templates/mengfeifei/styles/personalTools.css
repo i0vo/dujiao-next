@@ -1,0 +1,25 @@
+/* custom: 个人中心工具面板共用个人中心的紧凑控件和分区尺度。 */
+.account-tools-panel { --ui-radius-lg: 8px; min-width: 0; padding: 20px; border: 1px solid var(--ui-border); border-radius: 12px; background: var(--ui-bg-elevated); }
+.account-tools-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+.account-tools-heading > div { min-width: 0; }
+.account-tools-icon { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: var(--ui-bg-muted); color: var(--ui-text-secondary); }
+.account-tools-icon svg { width: 18px; height: 18px; }
+.account-tools-heading h2 { font-size: 16px; line-height: 24px; font-weight: 600; }
+.account-tools-heading p { margin-top: 4px; font-size: 12px; color: var(--ui-text-muted); }
+.account-tools-panel label { font-size: 12px; color: var(--ui-text-secondary); }
+.account-tools-panel input, .account-tools-panel [role="combobox"] { min-width: 0; height: 32px; padding: 6px 10px; border-radius: 6px; font-size: 12px; box-shadow: none; }
+.account-tools-panel [data-slot="button"], .account-tools-dialog [data-slot="button"] { --ui-radius-sm: 6px; --ui-radius-md: 6px; height: 32px; min-height: 32px; padding: 6px 10px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; box-shadow: none; }
+.account-tools-panel .font-mono { overflow-wrap: anywhere; }
+.account-tools-panel .success-burst, .account-tools-panel .new-secret-burst { border-radius: 8px; }
+.account-tools-dialog { --ui-radius-lg: 12px; padding: 20px; }
+@media (max-width: 767px) { .account-tools-panel { padding: 16px; } }
+@media (pointer: coarse) {
+  .account-tools-panel input, .account-tools-panel [role="combobox"], .account-tools-panel [data-slot="button"], .account-tools-dialog [data-slot="button"] { min-height: 44px; }
+}
+
+/* 店面全局主按钮与弹窗使用胶囊规则，这两处明确沿用个人中心小按钮。 */
+.pc-panels .account-tools-panel [data-slot="button"].bg-primary,
+body:not(.vault-tokens):not(.atelier-tokens) .account-tools-dialog[role="dialog"] [data-slot="button"] {
+  --ui-radius-sm: 6px; --ui-radius-md: 6px; border-radius: 6px;
+}
+body:not(.vault-tokens):not(.atelier-tokens) .account-tools-dialog[role="dialog"] { --ui-radius-lg: 12px; border: 1px solid var(--ui-border); border-radius: 12px; }

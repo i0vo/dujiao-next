@@ -1,5 +1,8 @@
 <template>
-  <div id="app" class="min-h-screen bg-background text-foreground flex flex-col">
+  <!-- custom: html 已保留滚动条槽，弹层锁滚动时不再重复补偿 body 宽度。 -->
+  <ConfigProvider :scroll-body="{ padding: 0, margin: 0 }">
+  <div id="app" class="ambient-shell min-h-screen bg-background text-foreground flex flex-col">
+    <BackgroundLines />
     <!-- 首次访问还不知道站点用哪套模板时先不渲染外壳，等配置返回（见 shellReady） -->
     <template v-if="shellReady">
       <!-- vault 模板：自带顶栏/页脚的外壳包裹页面（控制台仍走下方分支） -->
@@ -57,13 +60,16 @@
     <Toast />
     <ConfirmDialog />
   </div>
+  </ConfigProvider>
 </template>
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { ConfigProvider } from 'reka-ui'
 import { useRoute, useRouter } from 'vue-router'
 import { useAppStore } from './stores/app'
 import { getActiveTemplate, hasTemplateHint, rememberTemplate } from './templates/registry'
+import BackgroundLines from './components/BackgroundLines.vue'
 import Navbar from './components/Navbar.vue'
 import Footer from './components/Footer.vue'
 import Loading from './components/Loading.vue'
@@ -97,6 +103,10 @@ watch(() => appStore.config?.storefront_template, (value) => rememberTemplate(va
 </script>
 
 <style>
+/* custom: 页面底色由外壳统一承载，背景装饰位于页面内容后方，不覆盖卡片或点击区域。 */
+.ambient-shell { position: relative; isolation: isolate; }
+.ambient-shell main > .bg-background { background-color: transparent; }
+
 .page-fade-enter-active,
 .page-fade-leave-active {
   transition: opacity 200ms ease;

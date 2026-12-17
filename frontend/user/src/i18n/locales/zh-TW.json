@@ -305,6 +305,10 @@
   },
   "navbar": {
     "toggleTheme": "切換主題",
+    "toggleBackground": "切換背景",
+    "backgroundGalaxy": "切換為星河背景",
+    "backgroundSnow": "切換為雪花背景",
+    "backgroundNone": "關閉背景動效",
     "cart": "購物車",
     "login": "登入",
     "personalCenter": "個人中心",
@@ -323,6 +327,16 @@
     "me": "我的"
   },
   "personalCenter": {
+    "accountSummary": {
+      "title": "帳戶概覽",
+      "avatar": "{name} 的頭像",
+      "paid": "已支付",
+      "paidHint": "累計消費金額，已扣除退款",
+      "api": "API 狀態",
+      "active": "已啟用",
+      "inactive": "未啟用",
+      "loadFailed": "部分帳戶資訊載入失敗，請重新整理後重試"
+    },
     "title": "個人中心",
     "subtitle": "管理帳號資料、安全設定與最近訂單",
     "tabs": {

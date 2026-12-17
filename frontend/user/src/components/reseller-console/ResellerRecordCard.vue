@@ -1,5 +1,5 @@
 <template>
-  <Card class="space-y-3 p-4">
+  <Card class="reseller-record-card space-y-3 p-4">
     <div v-if="$slots.header" class="flex items-start justify-between gap-3">
       <slot name="header" />
     </div>

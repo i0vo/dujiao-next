@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-5">
+  <div class="reseller-page space-y-5">
     <ResellerSectionHeader :title="t('resellerConsole.ledger.title')" :description="t('resellerConsole.ledger.description')" />
 
     <ResellerFilterBar @search="reload" @reset="resetFilters">

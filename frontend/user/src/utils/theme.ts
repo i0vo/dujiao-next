@@ -51,6 +51,8 @@ const getSavedTheme = (): Theme | null => {
 }
 
 // 首帧按「用户选择 → 上次站点默认 → light」渲染，配置返回后由 initTheme 校正。
+export const themeTransitioning = ref(false)
+
 const theme = ref<Theme>(getSavedTheme() ?? resolveMode(readStorage(SITE_DEFAULT_KEY)))
 
 const applyTheme = (newTheme: Theme) => {

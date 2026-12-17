@@ -32,7 +32,7 @@
           {{ t('productDetail.loginToBuy') }}
         </Button>
         <template v-else>
-          <Button variant="secondary" size="lg" class="h-11 rounded-xl px-4 text-sm font-bold" :disabled="!canPurchase" @click="$emit('addToCart')">
+          <Button variant="secondary" size="lg" class="h-11 rounded-xl px-4 text-sm font-bold" :disabled="!canPurchase" @click="$emit('addToCart', $event)">
             {{ t('productDetail.addToCart') }}
           </Button>
           <Button size="lg" class="h-11 rounded-xl px-4 text-sm font-bold" :disabled="!canPurchase" @click="$emit('buyNow')">
@@ -66,7 +66,7 @@ defineProps<{
 }>()
 
 defineEmits<{
-  addToCart: []
+  addToCart: [event: MouseEvent]
   buyNow: []
   goLogin: []
 }>()

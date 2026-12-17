@@ -1,5 +1,5 @@
 <template>
-  <div class="overflow-hidden rounded-xl border bg-card shadow-sm">
+  <div class="reseller-data-table overflow-hidden rounded-xl border bg-card shadow-sm">
     <Table>
       <slot />
     </Table>

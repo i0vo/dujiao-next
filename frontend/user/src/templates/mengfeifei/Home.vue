@@ -21,10 +21,11 @@
           <p class="mt-2.5 hidden max-w-xl truncate text-[15px] text-white/80 md:block">{{ heroSubtitle }}</p>
           <button
             type="button"
-            class="mt-3.5 h-9 w-fit rounded-full bg-neutral-50 px-4 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:mt-5 md:h-10 md:px-5"
+            class="hero-detail-button group mt-4 inline-flex min-h-11 w-fit items-center gap-2.5 py-2 text-sm font-semibold tracking-wide text-white/90 transition-colors duration-200 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
             @click="goToHeroLink"
           >
-            {{ heroPrimaryButtonText }}
+            <span class="decoration-white/50 underline decoration-1 underline-offset-[7px] transition-[text-decoration-color] duration-200 group-hover:decoration-white">{{ heroPrimaryButtonText }}</span>
+            <ArrowUpRight aria-hidden="true" class="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-active:translate-x-0 group-active:translate-y-0" />
           </button>
 
           <!-- 当前项是一条随自动轮播走完的进度条 -->
@@ -48,7 +49,7 @@
           </div>
         </div>
 
-        <aside v-if="showNewsPanel && leadPost" class="theme-float hidden flex-col overflow-hidden rounded-[28px] bg-card p-5 pb-3 lg:col-span-4 lg:flex lg:h-80">
+        <aside v-if="showHeroNewsPanel && leadPost" class="hidden flex-col overflow-hidden rounded-[22px] border border-border/60 bg-card p-5 pb-3 lg:col-span-4 lg:flex lg:h-80">
           <h2 class="flex items-center justify-between gap-3 px-1 text-[17px] font-bold">
             {{ t('home.latest.title') }}
             <span class="flex gap-1.5">
@@ -67,7 +68,7 @@
                 <Badge variant="secondary"><component :is="postTypeIcon(leadPost)" class="h-3 w-3" aria-hidden="true" />{{ postTypeLabel(leadPost) }}</Badge>
                 <time class="tabular-nums">{{ formatDate(leadPost.published_at) }}</time>
               </div>
-              <h3 class="mt-2 line-clamp-2 text-xl font-bold leading-snug transition-colors group-hover:text-primary">{{ getLocalizedText(leadPost.title) }}</h3>
+              <h3 class="mt-2 line-clamp-2 text-lg font-semibold leading-snug transition-colors group-hover:text-primary">{{ getLocalizedText(leadPost.title) }}</h3>
               <p v-if="getLocalizedText(leadPost.summary)" class="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{{ getLocalizedText(leadPost.summary) }}</p>
             </div>
             <img v-if="leadPost.thumbnail" :src="getImageUrl(leadPost.thumbnail)" alt="" class="h-16 w-16 shrink-0 rounded-xl object-cover" />
@@ -77,7 +78,7 @@
             <li v-for="post in posts.slice(1)" :key="post.id">
               <router-link
                 :to="`/blog/${post.slug}`"
-                class="flex h-9 items-center gap-2.5 text-sm transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+                class="flex h-10 items-center gap-2.5 text-sm transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
               >
                 <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground" :title="postTypeLabel(post)">
                   <component :is="postTypeIcon(post)" class="h-3.5 w-3.5" aria-hidden="true" />
@@ -99,9 +100,9 @@
       virtual
       @category-name="seoCategoryName = $event"
     >
-      <!-- custom: 最新公告紧邻搜索入口，独立于下方文章列表。 -->
+      <!-- custom: 桌面 Banner 右侧已展示动态时，收起列表上方的重复公告。 -->
       <template #before-products>
-        <section v-if="noticeEnabled && (noticeLoading || noticeError || latestNotice)" class="recent-notice relative mb-4 rounded-xl border border-border/60 bg-card/40" :aria-label="t('home.recentActivity')" @pointerenter="onNoticePointerEnter" @pointerleave="onNoticePointerLeave" @focusin="onNoticeFocusIn" @focusout="onNoticeFocusOut">
+        <section v-if="noticeEnabled && (noticeLoading || noticeError || latestNotice)" class="recent-notice relative mb-4 rounded-xl border border-border/60 bg-card/40" :class="{ 'lg:hidden': showHeroNewsPanel }" :aria-label="t('home.recentActivity')" @pointerenter="onNoticePointerEnter" @pointerleave="onNoticePointerLeave" @focusin="onNoticeFocusIn" @focusout="onNoticeFocusOut">
           <svg class="notice-waves" viewBox="0 0 260 100" fill="none" aria-hidden="true" focusable="false">
             <g class="notice-wave-flow"><path d="M18 -12C55 60 107 -35 158 15S238 72 278 0M4 1C48 82 105 -13 155 35S234 92 279 20M-10 14C42 104 100 9 152 55S232 112 280 40M-24 27C36 126 96 31 149 75S230 132 281 60" /></g>
             <g class="notice-wave-flow notice-wave-echo"><path d="M0 45C55 0 112 90 170 42S245 20 280 54M0 58C55 13 112 103 170 55S245 33 280 67" /></g>
@@ -140,8 +141,8 @@
     </ProductCatalog>
 
 
-    <!-- custom: 商品列表下方在所有屏幕尺寸保留文章模块。 -->
-    <div v-if="latestSectionVisible">
+    <!-- custom: 桌面已有侧栏动态时不重复渲染文章目录，手机与无 Banner 时保留。 -->
+    <div v-if="latestSectionVisible" :class="{ 'lg:hidden': showHeroNewsPanel }">
     <section class="relative z-10 py-5 md:py-6">
       <div class="container mx-auto px-4">
         <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -200,7 +201,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Bell, ChevronRight, Newspaper } from 'lucide-vue-next'
+import { ArrowUpRight, Bell, ChevronRight, Newspaper } from 'lucide-vue-next'
 import { postAPI } from '../../api'
 import { Badge } from '../../components/ui/badge'
 import { getImageUrl } from '../../utils/image'
@@ -320,6 +321,7 @@ const {
 } = useBannerCarousel()
 
 const showNewsPanel = computed(() => latestSectionVisible.value && posts.value.length > 0)
+const showHeroNewsPanel = computed(() => bannerCount.value > 0 && showNewsPanel.value)
 const leadPost = computed(() => posts.value[0])
 const postTypeIcon = (post: { type?: string }) => (post.type === 'notice' ? Bell : Newspaper)
 const postTypeLabel = (post: { type?: string }) => (post.type === 'notice' ? t('nav.notice') : t('nav.blog'))
@@ -382,6 +384,10 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+@media (prefers-reduced-motion: reduce) {
+  .hero-detail-button, .hero-detail-button :deep(*) { transition: none; }
+}
+
 .latest-post-arrow { transition: transform 220ms ease, color 220ms ease; }
 .article-corner { position: absolute; top: 0; right: -12px; z-index: -1; pointer-events: none; width: 130px; height: 65px; stroke: hsl(var(--foreground) / .07); stroke-width: .8; mask-image: linear-gradient(to right, transparent, black); transition: transform 600ms cubic-bezier(.22,1,.36,1); }
 .latest-post:hover .article-corner { transform: translateX(-6px); }

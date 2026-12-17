@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-5">
+  <div class="reseller-page space-y-5">
     <ResellerSectionHeader :title="t('resellerConsole.withdraws.title')" :description="t('resellerConsole.withdraws.description')" />
 
     <Alert
@@ -20,7 +20,7 @@
         <span class="tabular-nums text-sm font-bold text-foreground">{{ formatResellerConsoleAmount(selectedAvailable, form.currency) }}</span>
       </div>
 
-      <form class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5" @submit.prevent="onSubmit">
+      <form class="reseller-withdraw-form grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5" @submit.prevent="onSubmit">
         <div class="flex flex-col gap-1">
           <Input
             v-model.trim="form.amount"

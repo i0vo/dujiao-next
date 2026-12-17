@@ -1,3 +1,4 @@
+import { animateCartAdd } from '../utils/cartAnimation'
 import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -447,7 +448,7 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     quantity: quantity.value,
   })
 
-  const addToCart = () => {
+  const addToCart = (event?: MouseEvent) => {
     if (!product.value) return
     if (!canPurchase.value) return
     purchaseWarning.value = ''
@@ -479,6 +480,7 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
       return
     }
     cartStore.addItem(buildItemPayload(sku), quantity.value)
+    animateCartAdd(event)
     toast.success(t('toast.addedToCart'))
   }
 

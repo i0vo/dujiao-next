@@ -1,17 +1,17 @@
 <template>
-  <Card class="group relative overflow-hidden transition-shadow hover:shadow-md">
-    <div class="flex items-start justify-between gap-3 p-4 sm:p-5">
+  <Card class="reseller-metric relative overflow-hidden">
+    <div class="flex items-start justify-between gap-3 p-4">
       <div class="min-w-0">
         <p class="truncate text-xs font-semibold text-muted-foreground">{{ label }}</p>
-        <p class="mt-2 tabular-nums text-xl font-bold text-foreground sm:text-2xl">{{ value }}</p>
+        <p class="mt-2 tabular-nums text-xl font-semibold text-foreground">{{ value }}</p>
         <p v-if="hint" class="mt-1 text-xs text-muted-foreground">{{ hint }}</p>
       </div>
       <span
         v-if="icon"
-        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105"
+        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
         :class="toneClass"
       >
-        <component :is="icon" class="h-5 w-5" />
+        <component :is="icon" class="h-4 w-4" />
       </span>
     </div>
   </Card>

@@ -4,9 +4,9 @@
       <!-- Loading Skeleton -->
       <div v-if="loading" class="space-y-6" aria-hidden="true">
         <div class="h-5 w-48 rounded theme-skeleton"></div>
-        <div class="grid gap-4 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-6">
+        <div class="grid gap-8 lg:grid-cols-12 lg:gap-x-14 lg:gap-y-8">
           <div class="aspect-[4/3] rounded-[28px] theme-skeleton lg:col-span-7"></div>
-          <div class="theme-float space-y-5 rounded-[28px] bg-card p-6 md:p-8 lg:col-span-5">
+          <div class="space-y-5 p-2 lg:col-span-5">
             <div class="h-3 w-24 rounded theme-skeleton"></div>
             <div class="h-8 w-3/4 rounded theme-skeleton"></div>
             <div class="h-4 w-full rounded theme-skeleton"></div>
@@ -27,8 +27,8 @@
           ]"
         />
 
-        <!-- 大屏：左列图片 + 详情，右列购买面板跟随滚动；小屏按 图片 → 购买 → 详情 顺序堆叠 -->
-        <div class="grid gap-4 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-6">
+        <!-- 大屏左右分栏；小屏按图片、购买、详情顺序排列。 -->
+        <div class="grid gap-8 lg:grid-cols-12 lg:gap-x-14 lg:gap-y-8">
           <ProductStage
             compact
             class="detail-stage lg:col-span-7 lg:col-start-1 lg:row-start-1"
@@ -39,10 +39,10 @@
             @update:current-image="currentImage = $event"
           />
 
-          <div class="buy-panel theme-float rounded-2xl border border-border/70 bg-card/85 p-5 shadow-sm backdrop-blur-sm md:rounded-[24px] md:p-8 lg:sticky lg:top-24 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 lg:self-start lg:overflow-y-auto">
-            <div v-if="categoryName" class="mb-3 inline-flex max-w-full items-center rounded-md bg-secondary px-2.5 py-1 text-xs font-medium text-muted-foreground">{{ categoryName }}</div>
+          <div class="buy-panel min-w-0 lg:sticky lg:top-24 rounded-xl border border-border/70 bg-card p-5 md:p-7 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 lg:self-start">
+            <div v-if="categoryName" class="mb-3 inline-flex max-w-full items-center gap-1.5 rounded-md bg-secondary px-2 py-1 text-xs font-medium text-muted-foreground"><Tag class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{{ categoryName }}</div>
 
-            <h1 class="text-balance text-2xl font-bold leading-snug tracking-tight md:text-[28px]">
+            <h1 class="text-balance text-2xl font-bold leading-snug tracking-tight md:text-[30px]">
               {{ getLocalizedText(product.title) }}
             </h1>
 
@@ -50,7 +50,7 @@
               {{ getLocalizedText(product.description) }}
             </p>
 
-            <div class="detail-badges mt-4 flex flex-wrap items-center gap-1.5">
+            <div class="detail-badges mt-5 flex flex-wrap items-center gap-1.5">
               <Badge :variant="product.purchase_type === 'guest' ? 'warning' : 'success'">
                 <UserPlus v-if="product.purchase_type === 'guest'" class="h-3 w-3" />
                 <Lock v-else class="h-3 w-3" />
@@ -69,10 +69,10 @@
             </div>
 
             <!-- 价格：数字大、币种小；有优惠时原价划线跟在后面，下面一行说明省了多少 -->
-            <div class="detail-price mt-5 rounded-xl bg-secondary/60 px-4 py-4 md:mt-6 md:px-5 md:py-5" :class="price.tone">
+            <div class="detail-price my-6 rounded-lg bg-secondary/65 px-4 py-5" :class="price.tone">
               <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span class="text-[34px] md:text-[40px] font-bold leading-none tracking-tight tabular-nums" :class="!price.tone && 'text-foreground'">
-                  {{ formatPrice(price.final, '') }}<span class="ml-2 inline-block rounded bg-background/80 px-1.5 py-1 align-middle text-[10px] font-semibold tracking-wide text-muted-foreground">{{ siteCurrency }}</span>
+                  {{ formatPrice(price.final, '') }}<span class="ml-2 inline-block align-baseline text-xs font-medium tracking-wide text-muted-foreground">{{ siteCurrency }}</span>
                 </span>
                 <span v-if="price.original" class="theme-price-original">{{ formatPrice(price.original, siteCurrency) }}</span>
                 <Badge v-if="(selectedSku && hasSkuPromotionPrice(selectedSku)) || (!selectedSku && hasPromotionPrice(product))" variant="danger">
@@ -111,24 +111,25 @@
             </div>
 
 
-            <div v-if="activeSkus.length" class="mt-6">
+            <div v-if="activeSkus.length" class="sku-section mt-6">
               <h2 class="mb-2.5 text-[13px] font-semibold text-muted-foreground">{{ t('productDetail.skuTitle') }}</h2>
               <div class="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
                 <button
                   v-for="sku in activeSkus"
                   :key="sku.id"
                   type="button"
-                  class="flex min-h-[44px] flex-col items-start rounded-xl border px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  class="sku-option relative flex min-h-[72px] flex-col items-start rounded-lg border py-3 pl-3.5 pr-9 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   :class="[
-                    normalizeSkuId(sku.id) === selectedSkuId ? 'border-foreground bg-card' : 'border-transparent bg-secondary',
+                    normalizeSkuId(sku.id) === selectedSkuId ? 'border-foreground bg-secondary/60 text-foreground' : 'border-border/70 bg-transparent text-muted-foreground',
                     isSkuPurchasable(sku) ? 'hover:border-foreground/40' : 'cursor-not-allowed opacity-50',
                   ]"
                   :disabled="!isSkuPurchasable(sku)"
                   :aria-pressed="normalizeSkuId(sku.id) === selectedSkuId"
                   @click="selectedSkuId = normalizeSkuId(sku.id)"
                 >
-                  <span class="font-semibold leading-tight">{{ skuDisplayText(sku) }}</span>
-                  <span class="mt-1 rounded-full border px-2 py-0.5 text-[11px]" :class="skuStockBadgeClass(sku)">
+                  <Check v-if="normalizeSkuId(sku.id) === selectedSkuId" class="absolute right-3 top-3.5 h-4 w-4" aria-hidden="true" />
+                  <span class="font-semibold leading-snug">{{ skuDisplayText(sku) }}</span>
+                  <span class="mt-1 inline-flex rounded-md border px-1.5 py-0.5 text-[11px]" :class="skuStockBadgeClass(sku)">
                     {{ skuStockText(sku) }}
                   </span>
                 </button>
@@ -136,21 +137,23 @@
               <p v-if="requiresSKUSelection" class="mt-2 text-xs text-amber-500">{{ t('productDetail.skuRequired') }}</p>
             </div>
 
-            <div class="mt-5 flex items-center justify-between gap-4 border-t border-border/60 pt-5">
-              <h2 class="text-[13px] font-semibold text-muted-foreground">{{ t('productDetail.quantity') }}</h2>
-              <div class="flex items-center rounded-full bg-secondary p-1">
+            <div class="quantity-row mt-4 flex items-center justify-between gap-4 border-t border-border/60 pt-4">
+              <label for="product-quantity" class="text-sm font-medium text-foreground">{{ t('productDetail.quantity') }}</label>
+              <div class="quantity-control grid shrink-0 grid-cols-[44px_52px_44px] overflow-hidden rounded-lg border border-border/70 bg-secondary/40">
                 <button
                   type="button"
-                  class="flex h-9 w-9 items-center justify-center rounded-full text-foreground transition-colors hover:bg-card disabled:opacity-30"
+                  class="flex h-9 max-md:h-11 w-11 items-center justify-center text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:opacity-30"
+                  :aria-label="t('productDetail.quantity') + ' −'"
                   :disabled="quantity <= quantityEffectiveMin"
                   @click="quantity = Math.max(quantityEffectiveMin, quantity - 1)"
                 >
                   <Minus class="h-4 w-4" :stroke-width="2.5" />
                 </button>
                 <input
+                  id="product-quantity"
                   type="text"
                   inputmode="numeric"
-                  class="h-9 w-12 bg-transparent text-center text-sm font-semibold tabular-nums text-foreground outline-none"
+                  class="h-9 max-md:h-11 w-full min-w-0 rounded-none border-x border-border/60 bg-card text-center text-sm font-semibold tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
                   :aria-label="t('productDetail.quantity')"
                   :value="quantity"
                   @change="handleQuantityInput($event)"
@@ -158,7 +161,8 @@
                 />
                 <button
                   type="button"
-                  class="flex h-9 w-9 items-center justify-center rounded-full text-foreground transition-colors hover:bg-card disabled:opacity-30"
+                  class="flex h-9 max-md:h-11 w-11 items-center justify-center text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:opacity-30"
+                  :aria-label="t('productDetail.quantity') + ' +'"
                   :disabled="quantityEffectiveLimit !== null && quantity >= quantityEffectiveLimit"
                   @click="quantity = quantity + 1"
                 >
@@ -180,7 +184,7 @@
                 {{ t('productDetail.loginToBuy') }}
               </Button>
               <div v-else class="grid grid-cols-2 gap-3">
-                <Button variant="secondary" class="h-11 rounded-xl px-3 text-sm font-semibold" :disabled="!canPurchase" @click="addToCart">
+                <Button variant="secondary" class="h-11 rounded-lg px-3 text-sm font-semibold" :disabled="!canPurchase" @click="addToCart">
                   <ShoppingCart />
                   {{ t('productDetail.addToCart') }}
                 </Button>
@@ -199,7 +203,7 @@
 
           <div v-if="product.content || relatedPosts.length" class="min-w-0 space-y-5 lg:col-span-7 lg:col-start-1 lg:space-y-6">
             <section v-if="product.content" class="rounded-none border-t border-border/70 bg-transparent px-0 py-5 md:py-6">
-              <h2 class="mb-4 flex items-center gap-2 text-base font-semibold tracking-tight before:h-4 before:w-0.5 before:rounded-full before:bg-foreground md:text-lg">{{ t('productDetail.details') }}</h2>
+              <h2 class="mb-4 flex items-center gap-2 text-base font-semibold tracking-tight md:text-lg"><FileText class="h-4 w-4 text-muted-foreground" aria-hidden="true" />{{ t('productDetail.details') }}</h2>
               <div
                 v-html="processHtmlForDisplay(getLocalizedText(product.content))"
                 class="prose prose-gray max-w-none theme-prose dark:prose-invert"
@@ -279,7 +283,7 @@
 <script setup lang="ts">
 import { computed, ref, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PackageCheck, ArrowLeft, Clock, Link2, Lock, Minus, Plus, RotateCw, ShoppingCart, Tag, UserPlus, Zap } from 'lucide-vue-next'
+import { Check, FileText, PackageCheck, ArrowLeft, Clock, Link2, Lock, Minus, Plus, RotateCw, ShoppingCart, Tag, UserPlus, Zap } from 'lucide-vue-next'
 import { getImageUrl } from '../../utils/image'
 import { processHtmlForDisplay } from '../../utils/content'
 import { useProductDetail } from '../../composables/useProductDetail'
@@ -343,7 +347,7 @@ const {
 } = useProductDetail({ onLoaded: () => setupMobileBarObserver() })
 
 // 主操作用墨色，与首页一致；蓝色只留给链接
-const inkButton = 'h-11 rounded-xl px-3 text-sm bg-foreground font-semibold text-background hover:bg-foreground/85'
+const inkButton = 'h-11 rounded-lg px-3 text-sm bg-foreground font-semibold text-background hover:bg-foreground/85'
 
 const TONE = {
   member: 'text-amber-600 dark:text-amber-300',
@@ -400,10 +404,31 @@ onUnmounted(() => {
   :global(.mengfeifei-scope:has(.feifei-purchase-bar) .app-tabbar) { visibility: hidden; pointer-events: none; }
 }
 
-/* 购买面板跟随滚动时不超过视口，规格很多时在面板内滚动 */
-@media (min-width: 1024px) {
-  .buy-panel {
-    max-height: calc(100vh - 7.5rem);
-  }
+/* custom: MengFeifei 购买卡片沿用主题色，以小徽章和浅底区分信息层次。 */
+.detail-stage :deep(.compact-stage) {
+  height: 340px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--ui-bg-muted);
+}
+.detail-stage :deep(.compact-stage > img[aria-hidden]) { display: none; }
+.detail-stage :deep(.stage-tile) { box-shadow: none; }
+.detail-badges :deep(.inline-flex) {
+  padding: 3px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+  line-height: 1.35;
+  font-weight: 500;
+}
+.buy-panel :deep(button) { box-shadow: none; }
+.sku-option { transition: background-color 220ms ease, border-color 220ms ease, color 220ms ease; }
+.sku-option:not(:disabled):hover { background: var(--ui-bg-muted); color: var(--ui-text-primary); }
+.buy-panel :deep(button:not(:disabled)) { transition: background-color 220ms ease, color 220ms ease, transform 220ms ease; }
+.buy-panel :deep(button:not(:disabled):active) { transform: translateY(1px); }
+@media (max-width: 767px) {
+  .detail-stage :deep(.compact-stage) { height: 220px; border-radius: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sku-option, .buy-panel :deep(button) { transition: none !important; }
 }
 </style>

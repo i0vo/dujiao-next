@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-5">
+  <div class="reseller-page space-y-5">
     <ResellerSectionHeader
       :title="t('resellerConsole.domains.title')"
       :description="t('resellerConsole.domains.description')"
@@ -150,7 +150,7 @@
             </div>
 
             <div v-if="customDomains.length > 0" class="border-t border-border">
-              <div class="hidden grid-cols-[minmax(0,1.3fr)_140px_150px_150px_150px] gap-3 bg-muted/30 px-5 py-3 text-xs font-semibold text-muted-foreground sm:px-6 md:grid">
+              <div class="hidden grid-cols-[minmax(0,1.3fr)_100px_110px_130px_140px] gap-3 bg-muted/30 px-5 py-3 text-xs font-semibold text-muted-foreground sm:px-6 xl:grid">
                 <div>{{ t('resellerConsole.domains.tableDomain') }}</div>
                 <div>{{ t('resellerConsole.domains.tableStatus') }}</div>
                 <div>{{ t('resellerConsole.domains.tableVerification') }}</div>
@@ -162,32 +162,32 @@
                 <div
                   v-for="item in customDomains"
                   :key="item.id"
-                  class="grid gap-3 px-5 py-4 sm:px-6 md:grid-cols-[minmax(0,1.3fr)_140px_150px_150px_150px] md:items-center"
+                  class="grid gap-3 px-5 py-4 sm:px-6 xl:grid-cols-[minmax(0,1.3fr)_100px_110px_130px_140px] xl:items-center"
                 >
                   <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
                       <div class="min-w-0 break-all tabular-nums text-sm font-bold text-foreground">{{ item.domain }}</div>
                       <ResellerStatusBadge v-if="item.is_primary && isActiveVerifiedDomain(item)" :label="t('personalCenter.reseller.primaryDomain')" tone="accent" />
                     </div>
-                    <div class="mt-1 text-xs text-muted-foreground md:hidden">{{ domainTypeLabel(item.type) }}</div>
+                    <div class="mt-1 text-xs text-muted-foreground xl:hidden">{{ domainTypeLabel(item.type) }}</div>
                   </div>
 
-                  <div class="flex items-center justify-between gap-3 md:block">
-                    <span class="text-xs font-medium text-muted-foreground md:hidden">{{ t('resellerConsole.domains.tableStatus') }}</span>
+                  <div class="flex items-center justify-between gap-3 xl:block">
+                    <span class="text-xs font-medium text-muted-foreground xl:hidden">{{ t('resellerConsole.domains.tableStatus') }}</span>
                     <ResellerStatusBadge :label="domainStatusLabel(item.status)" :tone="domainTone(item.status)" dot />
                   </div>
 
-                  <div class="flex items-center justify-between gap-3 md:block">
-                    <span class="text-xs font-medium text-muted-foreground md:hidden">{{ t('resellerConsole.domains.tableVerification') }}</span>
+                  <div class="flex items-center justify-between gap-3 xl:block">
+                    <span class="text-xs font-medium text-muted-foreground xl:hidden">{{ t('resellerConsole.domains.tableVerification') }}</span>
                     <ResellerStatusBadge :label="verificationLabel(item.verification_status)" :tone="verificationTone(item.verification_status)" />
                   </div>
 
-                  <div class="flex items-center justify-between gap-3 text-xs text-muted-foreground md:block">
-                    <span class="font-medium md:hidden">{{ t('resellerConsole.domains.tableUpdated') }}</span>
+                  <div class="flex items-center justify-between gap-3 text-xs text-muted-foreground xl:block">
+                    <span class="font-medium xl:hidden">{{ t('resellerConsole.domains.tableUpdated') }}</span>
                     <span>{{ formatResellerConsoleDate(item.updated_at) }}</span>
                   </div>
 
-                  <div class="flex flex-wrap items-center gap-2 md:justify-end">
+                  <div class="flex flex-wrap items-center gap-2 xl:justify-end">
                     <ResellerCopyButton :value="item.domain" :label="t('resellerConsole.common.copy')" />
                     <Button v-if="isActiveVerifiedDomain(item)" as-child variant="ghost" size="sm">
                       <a :href="`https://${item.domain}`" target="_blank" rel="noopener noreferrer">

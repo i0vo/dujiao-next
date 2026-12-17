@@ -1,25 +1,28 @@
 <template>
-  <div class="rounded-2xl border bg-card p-7 shadow-sm">
-    <PanelHeading :title="t('personalCenter.profile.title')" :description="t('personalCenter.profile.subtitle')" :icon="UserCircle">
-      <template #actions>
-        <Badge variant="accent" size="sm">{{ t('personalCenter.tabs.profile') }}</Badge>
-      </template>
-    </PanelHeading>
+  <div class="profile-panel">
+    <header class="profile-heading">
+      <span class="profile-icon"><UserCircle aria-hidden="true" /></span>
+      <div>
+        <h2>{{ t('personalCenter.profile.title') }}</h2>
+        <p>{{ t('personalCenter.profile.subtitle') }}</p>
+      </div>
+    </header>
 
     <Alert v-if="profileAlert" class="mb-5" :variant="pageAlertVariant(profileAlert.level)" :class="pageAlertToneClass(profileAlert.level)">
       <AlertDescription>{{ profileAlert.message }}</AlertDescription>
     </Alert>
 
-    <form class="space-y-6" @submit.prevent="handleSaveProfile">
-      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+    <form class="profile-form" @submit.prevent="handleSaveProfile">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div class="md:col-span-2">
-          <Label class="mb-2 block">{{ t('personalCenter.profile.emailLabel') }}</Label>
-          <Input :model-value="userProfileStore.profile?.email || ''" disabled class="h-11" />
+          <Label for="profile-email" class="mb-2 block">{{ t('personalCenter.profile.emailLabel') }}</Label>
+          <Input id="profile-email" :model-value="userProfileStore.profile?.email || ''" disabled class="h-11" />
         </div>
 
         <div>
-          <Label class="mb-2 block">{{ t('personalCenter.profile.nicknameLabel') }}</Label>
+          <Label for="profile-nickname" class="mb-2 block">{{ t('personalCenter.profile.nicknameLabel') }}</Label>
           <Input
+            id="profile-nickname"
             v-model="profileForm.nickname"
             :placeholder="t('personalCenter.profile.nicknamePlaceholder')"
             maxlength="32"
@@ -28,9 +31,9 @@
         </div>
 
         <div>
-          <Label class="mb-2 block">{{ t('personalCenter.profile.localeLabel') }}</Label>
+          <Label for="profile-locale" class="mb-2 block">{{ t('personalCenter.profile.localeLabel') }}</Label>
           <Select v-model="profileForm.locale">
-            <SelectTrigger class="h-11 w-full">
+            <SelectTrigger id="profile-locale" class="h-11 w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -42,8 +45,7 @@
         </div>
       </div>
 
-      <div class="flex flex-col gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <p class="text-xs text-muted-foreground">{{ t('personalCenter.profile.subtitle') }}</p>
+      <div class="profile-footer">
         <Button type="submit" :disabled="userProfileStore.savingProfile" class="h-11 font-bold">
           {{ userProfileStore.savingProfile ? t('personalCenter.profile.saving') : t('personalCenter.profile.save') }}
         </Button>
@@ -58,9 +60,7 @@ import { useI18n } from 'vue-i18n'
 import { UserCircle } from 'lucide-vue-next'
 import { pageAlertVariant, pageAlertToneClass, type PageAlert } from '../../../utils/alerts'
 import { useUserProfileStore } from '../../../stores/userProfile'
-import PanelHeading from '../../../components/shared/PanelHeading.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -106,3 +106,18 @@ watch(
   { immediate: true }
 )
 </script>
+
+<style scoped>
+.profile-panel { padding: 20px; border: 1px solid var(--ui-border); border-radius: 12px; background: var(--ui-bg-elevated); min-width: 0; }
+.profile-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+.profile-icon { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: var(--ui-bg-muted); color: var(--ui-text-secondary); }
+.profile-icon svg { width: 18px; height: 18px; }
+.profile-heading h2 { font-size: 16px; line-height: 24px; font-weight: 600; }
+.profile-heading p { margin-top: 4px; font-size: 12px; color: var(--ui-text-muted); }
+.profile-form :deep(label) { font-size: 12px; color: var(--ui-text-secondary); }
+.profile-form :deep(input), .profile-form :deep([role="combobox"]) { height: 32px; border-radius: 6px; font-size: 12px; box-shadow: none; }
+.profile-footer { display: flex; justify-content: flex-end; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--ui-border); }
+.profile-footer :deep(button) { height: 32px; padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+@media (max-width: 767px) { .profile-panel { padding: 16px; } }
+@media (pointer: coarse) { .profile-form :deep(input), .profile-form :deep([role="combobox"]), .profile-footer :deep(button) { min-height: 44px; } }
+</style>

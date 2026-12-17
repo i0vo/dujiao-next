@@ -83,7 +83,7 @@
       class="prow-buy inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-foreground text-[13px] font-semibold text-background disabled:pointer-events-none disabled:bg-secondary disabled:text-muted-foreground max-md:w-9"
       :aria-label="t('products.quickBuyAria')"
       :disabled="soldOut"
-      @click.stop="$emit('quickBuy', product)"
+      @click.stop="pulseCartIcon($event); $emit('quickBuy', product)"
       @keydown.enter.stop
     >
       <ShoppingCart v-if="!soldOut" class="h-4 w-4 md:h-3.5 md:w-3.5" />
@@ -169,7 +169,7 @@
           type="button"
           class="h-8 shrink-0 whitespace-nowrap rounded-full bg-foreground px-3 text-[13px] font-semibold text-background transition-opacity hover:opacity-85 disabled:opacity-40 md:h-10 md:px-5 md:text-sm"
           :disabled="soldOut"
-          @click.stop="$emit('quickBuy', product)"
+          @click.stop="pulseCartIcon($event); $emit('quickBuy', product)"
           @keydown.enter.stop
         >
           {{ t('quickBuy.buyNow') }}
@@ -180,7 +180,7 @@
           class="pcard-cart grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-secondary text-foreground transition-colors hover:bg-foreground hover:text-background disabled:pointer-events-none"
           :aria-label="t('products.quickBuyAria')"
           :disabled="soldOut"
-          @click.stop="$emit('quickBuy', product)"
+          @click.stop="pulseCartIcon($event); $emit('quickBuy', product)"
           @keydown.enter.stop
         >
           <ShoppingCart class="h-4 w-4" />
@@ -196,6 +196,7 @@ export const rowColsClass = 'md:grid md:grid-cols-[minmax(0,1fr)_6.5rem_8.5rem_8
 </script>
 
 <script setup lang="ts">
+import { pulseCartIcon } from '../utils/cartAnimation'
 import { useI18n } from 'vue-i18n'
 import OverflowTooltip from './OverflowTooltip.vue'
 import { computed, ref, watch } from 'vue'

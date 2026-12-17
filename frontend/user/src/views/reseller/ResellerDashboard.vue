@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-6">
+  <div class="reseller-page space-y-5">
     <ResellerSectionHeader
       :title="t('resellerConsole.dashboard.title')"
       :description="t('resellerConsole.dashboard.description')"
@@ -88,12 +88,12 @@
             </Button>
           </div>
         </div>
-        <div v-show="!setupCollapsed" class="mt-4 grid gap-3 lg:grid-cols-5">
+        <div v-show="!setupCollapsed" class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <RouterLink
             v-for="item in setupChecklist"
             :key="item.to"
             :to="item.to"
-            class="group flex min-h-[124px] flex-col justify-between rounded-xl border bg-card p-4 transition-shadow hover:shadow-md"
+            class="group flex min-h-[112px] flex-col justify-between rounded-xl border bg-card p-4 transition-colors hover:bg-muted/50"
           >
             <div class="flex items-start justify-between gap-3">
               <span class="flex h-9 w-9 items-center justify-center rounded-xl" :class="item.done ? 'bg-success/10 text-success' : 'bg-primary/10 text-primary'">
@@ -142,7 +142,7 @@
             v-for="action in quickActions"
             :key="action.to"
             :to="action.to"
-            class="group flex items-center gap-3 rounded-xl border bg-card p-4 shadow-sm transition-shadow hover:shadow-md"
+            class="group flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted/50"
           >
             <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform group-hover:scale-105">
               <component :is="action.icon" class="h-5 w-5" />

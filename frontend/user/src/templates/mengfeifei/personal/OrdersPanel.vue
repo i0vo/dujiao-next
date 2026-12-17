@@ -1,241 +1,165 @@
 <template>
-  <div class="space-y-4">
-    <PanelHeading :title="t('orders.title')" :description="t('orders.subtitle')" :icon="ShoppingBag">
-      <template #actions>
-        <Badge variant="neutral" size="sm" class="rounded-full">
-          {{ t('orders.pageInfo', { page: activePagination.page, total: activePagination.total_page }) }}
-        </Badge>
-        <Button as-child variant="ghost" size="sm" class="rounded-full">
-          <router-link to="/products">{{ t('orders.continueShopping') }}</router-link>
-        </Button>
-      </template>
-    </PanelHeading>
-
-    <!-- Tab 切换 -->
-    <div class="flex gap-1 rounded-full bg-secondary p-1">
-      <button
-        type="button"
-        class="flex-1 rounded-full py-2 text-sm font-semibold text-center transition-colors"
-        :class="activeTab === 'product' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
-        @click="switchTab('product')"
-      >
-        {{ t('orders.tabs.product') }}
-      </button>
-      <button
-        type="button"
-        class="flex-1 rounded-full py-2 text-sm font-semibold text-center transition-colors"
-        :class="activeTab === 'recharge' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
-        @click="switchTab('recharge')"
-      >
-        {{ t('orders.tabs.recharge') }}
-      </button>
-    </div>
-
-    <!-- 普通订单 Tab -->
-    <template v-if="activeTab === 'product'">
-      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard :label="t('orders.stats.totalMatched')" :value="orderPagination.total" :icon="ShoppingBag" tone="info" mono />
-        <StatCard :label="t('orders.stats.currentPage')" :value="orders.length" :icon="Layers" tone="neutral" mono />
-        <StatCard :label="t('orders.stats.pendingPayment')" :value="pendingPaymentCount" :icon="Clock" tone="warning" mono />
-        <StatCard :label="t('orders.stats.finished')" :value="finishedCount" :icon="CheckCircle2" tone="success" mono />
+  <div class="orders-panel space-y-5">
+    <header class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h2 class="text-xl font-bold tracking-tight">{{ t('orders.title') }}</h2>
+        <p class="mt-1 text-sm text-muted-foreground">{{ t('orders.subtitle') }}</p>
       </div>
-
-      <div class="rounded-2xl border bg-card p-4 shadow-sm">
-        <div class="flex flex-col gap-3 lg:flex-row lg:items-end">
-          <div class="w-full lg:max-w-sm">
-            <Label class="mb-1 block text-xs font-semibold text-muted-foreground">{{ t('orders.filters.keyword') }}</Label>
-            <Input
-              v-model="orderFilters.orderNo"
-              type="text"
-              :placeholder="t('orders.filters.orderNoPlaceholder')"
-              class="h-11"
-              @input="handleOrderNoInput"
-              @keyup.enter="applyOrderFilters"
-            />
+      <Button size="sm" as-child variant="outline" class="order-button gap-1.5 rounded-md bg-card">
+        <router-link to="/products">{{ t('orders.continueShopping') }}<ArrowUpRight class="h-4 w-4" aria-hidden="true" /></router-link>
+      </Button>
+    </header>
+    <section class="orders-workspace overflow-hidden rounded-xl border bg-card">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 md:px-5">
+        <MengFeifeiHighlight class="orders-tabs flex max-w-full gap-1 rounded-lg bg-secondary/60 p-1">
+          <button type="button" class="order-tab" :aria-pressed="activeTab === 'product'" @click="switchTab('product')">
+            <ShoppingBag class="h-4 w-4" aria-hidden="true" />{{ t('orders.tabs.product') }}
+          </button>
+          <button type="button" class="order-tab" :aria-pressed="activeTab === 'recharge'" @click="switchTab('recharge')">
+            <Wallet class="h-4 w-4" aria-hidden="true" />{{ t('orders.tabs.recharge') }}
+          </button>
+        </MengFeifeiHighlight>
+        <span class="text-xs tabular-nums text-muted-foreground">{{ t('orders.pageInfo', { page: activePagination.page, total: Math.max(1, activePagination.total_page) }) }}</span>
+      </div>
+      <template v-if="activeTab === 'product'">
+        <dl class="orders-metrics product-metrics grid grid-cols-2 border-b md:grid-cols-4">
+          <div class="min-w-0 px-4 py-4 md:px-5">
+            <dt class="flex items-center gap-2 text-xs text-muted-foreground"><ShoppingBag class="metric-icon h-4 w-4 " aria-hidden="true" />{{ t('orders.stats.totalMatched') }}</dt>
+            <dd class="mt-2 text-xl font-semibold tabular-nums ">{{ orderPagination.total }}</dd>
           </div>
-
-          <div class="w-full lg:w-56">
-            <Label class="mb-1 block text-xs font-semibold text-muted-foreground">{{ t('orders.filters.status') }}</Label>
+          <div class="min-w-0 px-4 py-4 md:px-5">
+            <dt class="flex items-center gap-2 text-xs text-muted-foreground"><Layers class="metric-icon h-4 w-4" aria-hidden="true" />{{ t('orders.stats.currentPage') }}</dt>
+            <dd class="mt-2 text-xl font-semibold tabular-nums">{{ orders.length }}</dd>
+          </div>
+          <div class="min-w-0 px-4 py-4 md:px-5">
+            <dt class="flex items-center gap-2 text-xs text-muted-foreground"><Clock class="metric-icon h-4 w-4 text-warning" aria-hidden="true" />{{ t('orders.stats.pendingPayment') }}</dt>
+            <dd class="mt-2 text-xl font-semibold tabular-nums text-warning">{{ pendingPaymentCount }}</dd>
+          </div>
+          <div class="min-w-0 px-4 py-4 md:px-5">
+            <dt class="flex items-center gap-2 text-xs text-muted-foreground"><CheckCircle2 class="metric-icon h-4 w-4 text-success" aria-hidden="true" />{{ t('orders.stats.finished') }}</dt>
+            <dd class="mt-2 text-xl font-semibold tabular-nums text-success">{{ finishedCount }}</dd>
+          </div>
+        </dl>
+        <form class="orders-filter-grid grid gap-3 p-4 md:p-5" @submit.prevent="applyOrderFilters">
+          <div class="min-w-0">
+            <Label for="order-keyword" class="mb-2 block text-xs text-muted-foreground">{{ t('orders.filters.keyword') }}</Label>
+            <Input id="order-keyword" v-model="orderFilters.orderNo" type="search" :placeholder="t('orders.filters.orderNoPlaceholder')" class="order-filter-control h-8 rounded-md text-xs shadow-none" @input="handleOrderNoInput" />
+          </div>
+          <div class="min-w-0">
+            <Label for="order-status" class="mb-2 block text-xs text-muted-foreground">{{ t('orders.filters.status') }}</Label>
             <Select v-model="orderStatusProxy">
-              <SelectTrigger class="h-11 w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem v-for="item in orderStatusOptions" :key="item.value || 'all'" :value="item.value || 'all'">
-                  {{ item.label }}
-                </SelectItem>
-              </SelectContent>
+              <SelectTrigger id="order-status" class="order-filter-control h-8 w-full rounded-md text-xs shadow-none"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem v-for="item in orderStatusOptions" :key="item.value || 'all'" :value="item.value || 'all'">{{ item.label }}</SelectItem></SelectContent>
             </Select>
           </div>
-
-          <div class="flex w-full flex-wrap items-center gap-2 lg:w-auto">
-            <Button type="button" class="h-11 font-bold" @click="applyOrderFilters">
-              {{ t('orders.filters.search') }}
-            </Button>
-            <Button type="button" variant="outline" class="h-11 font-semibold" @click="resetOrderFilters">
-              {{ t('orders.filters.reset') }}
-            </Button>
-            <Button type="button" variant="outline" class="h-11 font-semibold" @click="refreshOrdersCurrentPage">
-              {{ t('orders.filters.refresh') }}
-            </Button>
+          <div class="filter-actions flex items-center gap-2 self-end">
+            <Button size="sm" type="submit" class="order-button gap-1.5 rounded-md"><Search class="h-4 w-4" aria-hidden="true" />{{ t('orders.filters.search') }}</Button>
+            <Button size="sm" type="button" variant="outline" class="order-button gap-1.5 rounded-md" @click="resetOrderFilters"><RotateCcw class="h-4 w-4" aria-hidden="true" />{{ t('orders.filters.reset') }}</Button>
+            <Button size="sm" type="button" variant="outline" class="order-button order-icon-button shrink-0 rounded-md" :aria-label="t('orders.filters.refresh')" :title="t('orders.filters.refresh')" :disabled="orderLoading" @click="refreshOrdersCurrentPage"><RefreshCw class="h-4 w-4" :class="{ 'animate-spin': orderLoading }" aria-hidden="true" /></Button>
           </div>
-        </div>
-
-        <div v-if="hasOrderActiveFilters" class="mt-3 text-xs text-muted-foreground">
+        </form>
+        <p v-if="hasOrderActiveFilters" class="px-4 pb-4 text-xs text-muted-foreground md:px-5">
           {{ t('orders.filters.current', { orderNo: orderFilters.orderNo || t('orders.filters.any'), status: currentOrderStatusLabel }) }}
-        </div>
-      </div>
-
-      <div v-if="orderLoading" class="space-y-4">
-        <div v-for="i in 3" :key="i" class="h-24 animate-pulse rounded-2xl border bg-muted"></div>
-      </div>
-
-      <EmptyState
-        v-else-if="orders.length === 0"
-        icon="order"
-        :description="hasOrderActiveFilters ? t('orders.emptyFiltered') : t('orders.empty')"
-        :action-label="t('orders.emptyAction')"
-        action-to="/products"
-      />
-
-      <div v-else class="space-y-4">
-        <div
-          v-for="order in orders"
-          :key="order.order_no"
-          class="rounded-2xl border bg-card p-6 shadow-sm transition-all transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md"
-        >
-          <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <div class="text-xs tabular-nums text-muted-foreground">{{ t('orders.orderNo') }}：{{ order.order_no }}</div>
-              <div class="mt-2 text-lg font-bold text-foreground">{{ formatMoney(order.total_amount, order.currency) }}</div>
-              <div v-if="hasDiscount(order)" class="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
-                <Badge v-if="hasDiscountAmount(order.discount_amount)" variant="success" size="sm">
-                  {{ t('orderDetail.couponDiscountLabel') }}：{{ formatDiscountMoney(order.discount_amount, order.currency) }}
-                </Badge>
-                <Badge v-if="hasDiscountAmount(order.promotion_discount_amount)" variant="danger" size="sm">
-                  {{ t('orderDetail.promotionDiscountLabel') }}：{{ formatDiscountMoney(order.promotion_discount_amount, order.currency) }}
-                </Badge>
-              </div>
-              <div class="mt-2 text-xs text-muted-foreground">{{ formatDate(order.created_at) }}</div>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-3">
-              <Badge :variant="statusVariant(order.status)" size="sm">
-                {{ statusLabel(order.status) }}
-              </Badge>
-              <Button as-child variant="outline" size="sm">
-                <router-link :to="`/orders/${order.order_no}`">{{ t('orders.viewDetails') }}</router-link>
-              </Button>
-              <Button v-if="order.status === 'pending_payment'" as-child size="sm">
-                <router-link :to="`/pay?order_no=${order.order_no}`">{{ t('orders.payNow') }}</router-link>
-              </Button>
-            </div>
+        </p>
+      </template>
+      <template v-if="activeTab === 'recharge'">
+        <dl class="orders-metrics grid grid-cols-3 border-b">
+          <div class="min-w-0 px-4 py-4 md:px-5">
+            <dt class="flex items-center gap-2 text-xs text-muted-foreground"><Wallet class="metric-icon h-4 w-4 " aria-hidden="true" />{{ t('orders.stats.totalMatched') }}</dt>
+            <dd class="mt-2 text-xl font-semibold tabular-nums ">{{ rechargePagination.total }}</dd>
           </div>
-        </div>
-      </div>
-
-      <PaginationNav
-        :current-page="orderPagination.page"
-        :total-pages="orderPagination.total_page"
-        :loading="orderLoading"
-        :scroll-top="false"
-        @change-page="changeOrderPage"
-      />
-    </template>
-
-    <!-- 充值订单 Tab -->
-    <template v-if="activeTab === 'recharge'">
-      <div class="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <StatCard :label="t('orders.stats.totalMatched')" :value="rechargePagination.total" :icon="Wallet" tone="info" mono />
-        <StatCard :label="t('orders.stats.currentPage')" :value="rechargeOrders.length" :icon="Layers" tone="neutral" mono />
-        <StatCard :label="t('orders.stats.pendingPayment')" :value="rechargePendingCount" :icon="Clock" tone="warning" mono />
-      </div>
-
-      <div class="rounded-2xl border bg-card p-4 shadow-sm">
-        <div class="flex flex-col gap-3 lg:flex-row lg:items-end">
-          <div class="w-full lg:max-w-sm">
-            <Label class="mb-1 block text-xs font-semibold text-muted-foreground">{{ t('orders.rechargeFilters.keyword') }}</Label>
-            <Input
-              v-model="rechargeFilters.rechargeNo"
-              type="text"
-              :placeholder="t('orders.rechargeFilters.rechargeNoPlaceholder')"
-              class="h-11"
-              @input="handleRechargeNoInput"
-              @keyup.enter="applyRechargeFilters"
-            />
+          <div class="min-w-0 px-4 py-4 md:px-5">
+            <dt class="flex items-center gap-2 text-xs text-muted-foreground"><Layers class="metric-icon h-4 w-4 " aria-hidden="true" />{{ t('orders.stats.currentPage') }}</dt>
+            <dd class="mt-2 text-xl font-semibold tabular-nums ">{{ rechargeOrders.length }}</dd>
           </div>
-
-          <div class="w-full lg:w-56">
-            <Label class="mb-1 block text-xs font-semibold text-muted-foreground">{{ t('orders.filters.status') }}</Label>
+          <div class="min-w-0 px-4 py-4 md:px-5">
+            <dt class="flex items-center gap-2 text-xs text-muted-foreground"><Clock class="metric-icon h-4 w-4 text-warning" aria-hidden="true" />{{ t('orders.stats.pendingPayment') }}</dt>
+            <dd class="mt-2 text-xl font-semibold tabular-nums text-warning">{{ rechargePendingCount }}</dd>
+          </div>
+        </dl>
+        <form class="orders-filter-grid grid gap-3 p-4 md:p-5" @submit.prevent="applyRechargeFilters">
+          <div class="min-w-0">
+            <Label for="recharge-keyword" class="mb-2 block text-xs text-muted-foreground">{{ t('orders.rechargeFilters.keyword') }}</Label>
+            <Input id="recharge-keyword" v-model="rechargeFilters.rechargeNo" type="search" :placeholder="t('orders.rechargeFilters.rechargeNoPlaceholder')" class="order-filter-control h-8 rounded-md text-xs shadow-none" @input="handleRechargeNoInput" />
+          </div>
+          <div class="min-w-0">
+            <Label for="recharge-status" class="mb-2 block text-xs text-muted-foreground">{{ t('orders.filters.status') }}</Label>
             <Select v-model="rechargeStatusProxy">
-              <SelectTrigger class="h-11 w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem v-for="item in rechargeStatusOptions" :key="item.value || 'all'" :value="item.value || 'all'">
-                  {{ item.label }}
-                </SelectItem>
-              </SelectContent>
+              <SelectTrigger id="recharge-status" class="order-filter-control h-8 w-full rounded-md text-xs shadow-none"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem v-for="item in rechargeStatusOptions" :key="item.value || 'all'" :value="item.value || 'all'">{{ item.label }}</SelectItem></SelectContent>
             </Select>
           </div>
-
-          <div class="flex w-full flex-wrap items-center gap-2 lg:w-auto">
-            <Button type="button" class="h-11 font-bold" @click="applyRechargeFilters">
-              {{ t('orders.filters.search') }}
-            </Button>
-            <Button type="button" variant="outline" class="h-11 font-semibold" @click="resetRechargeFilters">
-              {{ t('orders.filters.reset') }}
-            </Button>
-            <Button type="button" variant="outline" class="h-11 font-semibold" @click="refreshRechargeCurrentPage">
-              {{ t('orders.filters.refresh') }}
-            </Button>
+          <div class="filter-actions flex items-center gap-2 self-end">
+            <Button size="sm" type="submit" class="order-button gap-1.5 rounded-md"><Search class="h-4 w-4" aria-hidden="true" />{{ t('orders.filters.search') }}</Button>
+            <Button size="sm" type="button" variant="outline" class="order-button gap-1.5 rounded-md" @click="resetRechargeFilters"><RotateCcw class="h-4 w-4" aria-hidden="true" />{{ t('orders.filters.reset') }}</Button>
+            <Button size="sm" type="button" variant="outline" class="order-button order-icon-button shrink-0 rounded-md" :aria-label="t('orders.filters.refresh')" :title="t('orders.filters.refresh')" :disabled="rechargeLoading" @click="refreshRechargeCurrentPage"><RefreshCw class="h-4 w-4" :class="{ 'animate-spin': rechargeLoading }" aria-hidden="true" /></Button>
           </div>
-        </div>
+        </form>
+      </template>
+    </section>
+    <template v-if="activeTab === 'product'">
+      <div v-if="orderLoading" class="space-y-3" aria-busy="true">
+        <div v-for="i in 3" :key="i" class="h-40 animate-pulse rounded-xl border bg-muted"></div>
       </div>
-
-      <div v-if="rechargeLoading" class="space-y-4">
-        <div v-for="i in 3" :key="i" class="h-24 animate-pulse rounded-2xl border bg-muted"></div>
-      </div>
-
-      <EmptyState
-        v-else-if="rechargeOrders.length === 0"
-        icon="order"
-        :description="t('orders.rechargeEmpty')"
-        :action-label="t('orders.rechargeEmptyAction')"
-        action-to="/me/wallet"
-      />
-
-      <div v-else class="space-y-4">
-        <div
-          v-for="ro in rechargeOrders"
-          :key="ro.recharge_no"
-          class="rounded-2xl border bg-card p-6 shadow-sm transition-all transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md"
-        >
-          <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <div class="text-xs tabular-nums text-muted-foreground">{{ t('personalCenter.wallet.rechargeNoLabel') }}：{{ ro.recharge_no }}</div>
-              <div class="mt-2 text-lg font-bold text-foreground">{{ formatMoney(ro.amount, ro.currency) }}</div>
-              <div class="mt-2 text-xs text-muted-foreground">{{ formatDate(ro.created_at) }}</div>
+      <EmptyState v-else-if="orders.length === 0" icon="order" size="sm" class="orders-empty" :description="hasOrderActiveFilters ? t('orders.emptyFiltered') : t('orders.empty')">
+        <template #action><Button size="sm" as-child class="order-button rounded-md"><router-link to="/products">{{ t('orders.emptyAction') }}</router-link></Button></template>
+      </EmptyState>
+      <div v-else class="space-y-3">
+        <article v-for="order in orders" :key="order.order_no" class="order-ticket overflow-hidden rounded-xl border bg-card">
+          <header class="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b bg-secondary/25 px-4 py-3 md:px-5">
+            <div class="flex min-w-0 flex-1 items-start gap-2 text-xs text-muted-foreground">
+              <Hash class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span class="min-w-0 break-all"><span class="mr-2">{{ t('orders.orderNo') }}</span><span class="font-medium tabular-nums text-foreground">{{ order.order_no }}</span></span>
             </div>
-
-            <div class="flex flex-wrap items-center gap-3">
-              <Badge :variant="rechargeStatusVariant(ro.status)" size="sm">
-                {{ rechargeStatusText(ro.status) }}
-              </Badge>
-              <Button as-child variant="outline" size="sm">
-                <router-link :to="`/recharge-orders/${ro.recharge_no}`">{{ t('orders.viewDetails') }}</router-link>
-              </Button>
-              <Button v-if="ro.status === 'pending'" as-child size="sm">
-                <router-link :to="`/recharge-orders/${ro.recharge_no}`">{{ t('orders.payNow') }}</router-link>
-              </Button>
+            <Badge :variant="statusVariant(order.status)" size="sm" class="shrink-0 rounded-md">{{ statusLabel(order.status) }}</Badge>
+          </header>
+          <div class="order-ticket-body grid items-center gap-4 p-4 md:p-5">
+            <div class="min-w-0">
+              <p class="text-2xl font-semibold tracking-tight tabular-nums">{{ order.total_amount }}<span class="ml-2 text-xs font-medium tracking-normal text-muted-foreground">{{ order.currency }}</span></p>
+              <p class="mt-2 flex items-center gap-2 text-xs text-muted-foreground"><CalendarDays class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{{ formatDate(order.created_at) }}</p>
+              <div v-if="hasDiscount(order)" class="mt-3 flex flex-wrap gap-2">
+                <Badge v-if="hasDiscountAmount(order.discount_amount)" variant="success" size="sm" class="rounded-md">{{ t('orderDetail.couponDiscountLabel') }} {{ formatDiscountMoney(order.discount_amount, order.currency) }}</Badge>
+                <Badge v-if="hasDiscountAmount(order.promotion_discount_amount)" variant="danger" size="sm" class="rounded-md">{{ t('orderDetail.promotionDiscountLabel') }} {{ formatDiscountMoney(order.promotion_discount_amount, order.currency) }}</Badge>
+              </div>
+            </div>
+            <div class="order-ticket-actions flex flex-wrap items-center justify-end gap-2">
+              <Button size="sm" as-child variant="outline" class="min-order-button gap-1.5 rounded-md"><router-link :to="`/orders/${order.order_no}`">{{ t('orders.viewDetails') }}<ArrowUpRight class="h-4 w-4" aria-hidden="true" /></router-link></Button>
+              <Button size="sm" v-if="order.status === 'pending_payment'" as-child class="order-button rounded-md"><router-link :to="`/pay?order_no=${order.order_no}`">{{ t('orders.payNow') }}</router-link></Button>
             </div>
           </div>
-        </div>
+        </article>
       </div>
-
-      <PaginationNav
-        :current-page="rechargePagination.page"
-        :total-pages="rechargePagination.total_page"
-        :loading="rechargeLoading"
-        :scroll-top="false"
-        @change-page="changeRechargePage"
-      />
+      <PaginationNav :current-page="orderPagination.page" :total-pages="orderPagination.total_page" :loading="orderLoading" :scroll-top="false" @change-page="changeOrderPage" />
+    </template>
+    <template v-if="activeTab === 'recharge'">
+      <div v-if="rechargeLoading" class="space-y-3" aria-busy="true">
+        <div v-for="i in 3" :key="i" class="h-40 animate-pulse rounded-xl border bg-muted"></div>
+      </div>
+      <EmptyState v-else-if="rechargeOrders.length === 0" icon="order" size="sm" class="orders-empty" :description="t('orders.rechargeEmpty')">
+        <template #action><Button size="sm" as-child class="order-button rounded-md"><router-link to="/me/wallet">{{ t('orders.rechargeEmptyAction') }}</router-link></Button></template>
+      </EmptyState>
+      <div v-else class="space-y-3">
+        <article v-for="ro in rechargeOrders" :key="ro.recharge_no" class="order-ticket overflow-hidden rounded-xl border bg-card">
+          <header class="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b bg-secondary/25 px-4 py-3 md:px-5">
+            <div class="flex min-w-0 flex-1 items-start gap-2 text-xs text-muted-foreground">
+              <Hash class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span class="min-w-0 break-all"><span class="mr-2">{{ t('personalCenter.wallet.rechargeNoLabel') }}</span><span class="font-medium tabular-nums text-foreground">{{ ro.recharge_no }}</span></span>
+            </div>
+            <Badge :variant="rechargeStatusVariant(ro.status)" size="sm" class="shrink-0 rounded-md">{{ rechargeStatusText(ro.status) }}</Badge>
+          </header>
+          <div class="order-ticket-body grid items-center gap-4 p-4 md:p-5">
+            <div class="min-w-0">
+              <p class="text-2xl font-semibold tracking-tight tabular-nums">{{ ro.amount }}<span class="ml-2 text-xs font-medium tracking-normal text-muted-foreground">{{ ro.currency }}</span></p>
+              <p class="mt-2 flex items-center gap-2 text-xs text-muted-foreground"><CalendarDays class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{{ formatDate(ro.created_at) }}</p>
+            </div>
+            <div class="order-ticket-actions flex flex-wrap items-center justify-end gap-2">
+              <Button size="sm" as-child variant="outline" class="min-order-button gap-1.5 rounded-md"><router-link :to="`/recharge-orders/${ro.recharge_no}`">{{ t('orders.viewDetails') }}<ArrowUpRight class="h-4 w-4" aria-hidden="true" /></router-link></Button>
+              <Button size="sm" v-if="ro.status === 'pending'" as-child class="order-button rounded-md"><router-link :to="`/recharge-orders/${ro.recharge_no}`">{{ t('orders.payNow') }}</router-link></Button>
+            </div>
+          </div>
+        </article>
+      </div>
+      <PaginationNav :current-page="rechargePagination.page" :total-pages="rechargePagination.total_page" :loading="rechargeLoading" :scroll-top="false" @change-page="changeRechargePage" />
     </template>
   </div>
 </template>
@@ -243,7 +167,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ShoppingBag, Layers, Clock, CheckCircle2, Wallet } from 'lucide-vue-next'
+import { ShoppingBag, Layers, Clock, CheckCircle2, Wallet, Search, RotateCcw, RefreshCw, ArrowUpRight, Hash, CalendarDays } from 'lucide-vue-next'
 import { userOrderAPI } from '../../../api'
 import { walletAPI } from '../../../api/wallet'
 import { orderStatusVariant, orderStatusLabel, type BadgeTone } from '../../../utils/status'
@@ -256,8 +180,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input'
 import EmptyState from '../../../components/EmptyState.vue'
 import PaginationNav from '../../../components/PaginationNav.vue'
-import PanelHeading from '../../../components/shared/PanelHeading.vue'
-import StatCard from '../../../components/shared/StatCard.vue'
+import MengFeifeiHighlight from '../components/MengFeifeiHighlight.vue'
 
 const { t } = useI18n()
 
@@ -499,3 +422,47 @@ onUnmounted(() => {
   debouncedLoadRechargeOrders.cancel()
 })
 </script>
+
+<style scoped>
+.orders-empty { border-radius: 12px; padding: 32px 20px; }
+.orders-empty :deep(svg) { width: 40px; height: 40px; }
+.orders-empty :deep(.mt-6) { margin-top: 16px; }
+.order-button { height: 32px; padding: 6px 10px; font-size: 12px; box-shadow: none; }
+.order-icon-button { width: 32px; padding: 6px; }
+.order-button :deep(svg), .order-tab svg { width: 14px; height: 14px; }
+
+.order-tab { display: inline-flex; min-height: 32px; align-items: center; justify-content: center; gap: 6px; padding: 6px 10px; border-radius: 6px; font-size: 12px; color: var(--ui-text-secondary); transition: color 180ms ease; }
+.order-tab[aria-pressed="true"], .order-tab:hover, .order-tab:focus-visible { color: var(--ui-text-primary); font-weight: 600; }
+.order-tab:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.orders-metrics > div + div { border-left: 1px solid var(--ui-border); }
+.orders-filter-grid { grid-template-columns: minmax(0, 1fr) minmax(144px, .5fr); }
+.filter-actions { grid-column: 1 / -1; justify-content: flex-end; }
+.order-ticket { transition: border-color 180ms ease; }
+.order-ticket:hover { border-color: var(--ui-border-strong); }
+.order-ticket-body { grid-template-columns: minmax(0, 1fr) auto; }
+@media (min-width: 1280px) {
+  .orders-filter-grid { grid-template-columns: minmax(0, 1fr) 160px auto; }
+  .filter-actions { grid-column: auto; }
+}
+@media (max-width: 639px) {
+  .orders-filter-grid { grid-template-columns: minmax(0, 1fr); }
+  .filter-actions { overflow-x: auto; }
+  .filter-actions > * { flex-shrink: 0; }
+  .order-tab { padding-inline: 12px; }
+  .metric-icon { display: none; }
+  .order-ticket-body { grid-template-columns: minmax(0, 1fr); }
+  .order-ticket-actions { border-top: 1px solid var(--ui-border); padding-top: 16px; }
+}
+@media (max-width: 767px) {
+  .product-metrics > :nth-child(3) { border-left: 0; }
+  .product-metrics > :nth-child(n+3) { border-top: 1px solid var(--ui-border); }
+}
+@media (pointer: coarse) {
+  .order-button, .order-tab, .order-filter-control { min-height: 44px; }
+  .order-icon-button { min-width: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .order-ticket, .order-tab { transition: none; }
+  .animate-spin, .animate-pulse { animation: none; }
+}
+</style>

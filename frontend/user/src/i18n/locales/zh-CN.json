@@ -253,6 +253,10 @@
   },
   "navbar": {
     "toggleTheme": "切换主题",
+    "toggleBackground": "切换背景",
+    "backgroundGalaxy": "切换为星河背景",
+    "backgroundSnow": "切换为雪花背景",
+    "backgroundNone": "关闭背景动效",
     "cart": "购物车",
     "login": "登录",
     "personalCenter": "个人中心",
@@ -271,6 +275,16 @@
     "me": "我的"
   },
   "personalCenter": {
+    "accountSummary": {
+      "title": "账户概览",
+      "avatar": "{name} 的头像",
+      "paid": "已支付",
+      "paidHint": "累计消费金额，已扣除退款",
+      "api": "API 状态",
+      "active": "已激活",
+      "inactive": "未激活",
+      "loadFailed": "部分账户信息加载失败，请刷新重试"
+    },
     "title": "个人中心",
     "subtitle": "管理账号资料、安全设置与最近订单",
     "tabs": {

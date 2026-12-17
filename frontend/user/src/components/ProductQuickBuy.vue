@@ -325,6 +325,7 @@
 
 
 <script setup lang="ts">
+import { animateCartAdd } from '../utils/cartAnimation'
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -678,7 +679,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown)
 })
 
-const handleAddToCart = () => {
+const handleAddToCart = (event: MouseEvent) => {
   if (!props.product || !canPurchase.value) return
   purchaseWarning.value = ''
 
@@ -737,8 +738,9 @@ const handleAddToCart = () => {
     paymentChannelIds: Array.isArray(props.product.payment_channel_ids) && props.product.payment_channel_ids.length > 0 ? props.product.payment_channel_ids : undefined,
     quantity: 1,
   }, quantity.value)
+  const animated = animateCartAdd(event)
   toast.success(t('toast.addedToCart'))
-  close()
+  if (!animated) close()
 }
 
 const handleBuyNow = () => {

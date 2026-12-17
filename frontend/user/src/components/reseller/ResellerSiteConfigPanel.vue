@@ -35,13 +35,14 @@
     <form v-else class="space-y-5" @submit.prevent="handleSave">
       <div class="space-y-5">
         <div class="rounded-2xl border bg-muted/30 p-2">
-          <div class="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          <MengFeifeiHighlight class="grid grid-cols-2 gap-2 rounded-lg lg:grid-cols-4">
             <button
               v-for="section in siteConfigSections"
               :key="section.value"
               type="button"
               class="h-auto rounded-xl px-3 py-2 text-left transition-colors"
               :class="activeSection === section.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:bg-card/70 hover:text-foreground'"
+              :aria-pressed="activeSection === section.value"
               @click="activeSection = section.value"
             >
               <span class="flex min-w-0 items-center gap-2">
@@ -54,7 +55,7 @@
                 </span>
               </span>
             </button>
-          </div>
+          </MengFeifeiHighlight>
         </div>
 
         <div v-show="activeSection === 'brand'" class="mt-0">
@@ -353,6 +354,7 @@
 </template>
 
 <script setup lang="ts">
+import MengFeifeiHighlight from '../../templates/mengfeifei/components/MengFeifeiHighlight.vue'
 import { computed, defineAsyncComponent, onMounted, reactive, ref, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {

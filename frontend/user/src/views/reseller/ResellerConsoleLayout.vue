@@ -2,35 +2,14 @@
   <div class="reseller-console flex min-h-screen flex-col bg-background">
     <ResellerConsoleTopbar :title="currentTitle" :nav-groups="navGroups" />
 
-    <div class="mx-auto flex w-full max-w-7xl flex-1 gap-6 px-0 lg:px-6 lg:py-6">
-      <aside class="hidden w-60 shrink-0 lg:block">
-        <div class="theme-float sticky top-20 rounded-[28px] bg-card p-2">
-          <nav class="space-y-2">
-            <div v-for="group in navGroups" :key="group.key">
-              <p class="px-4 pb-1 pt-2 text-xs font-medium text-muted-foreground">
-                {{ group.title }}
-              </p>
-              <div class="space-y-1">
-                <RouterLink
-                  v-for="item in group.items"
-                  :key="item.to"
-                  :to="item.to"
-                  class="flex h-10 items-center gap-2.5 rounded-[14px] px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
-                  :class="isActive(item.to)
-                    ? 'bg-foreground font-semibold text-background'
-                    : 'text-muted-foreground hover:bg-secondary hover:text-foreground'"
-                  :aria-current="isActive(item.to) ? 'page' : undefined"
-                >
-                  <component :is="item.icon" class="h-5 w-5 shrink-0" />
-                  <span class="truncate">{{ item.label }}</span>
-                </RouterLink>
-              </div>
-            </div>
-          </nav>
+    <div class="mx-auto flex w-full max-w-7xl flex-1 gap-5 px-0 lg:px-6 lg:py-6">
+      <aside class="hidden w-56 shrink-0 lg:block">
+        <div class="sticky top-20 rounded-xl border bg-card p-2">
+          <ResellerConsoleNavigation :nav-groups="navGroups" />
         </div>
       </aside>
 
-      <main class="min-w-0 flex-1 px-4 py-6 lg:px-0 lg:py-0">
+      <main class="reseller-main min-w-0 flex-1 px-4 py-6 lg:px-0 lg:py-0">
         <ResellerPageState v-if="!profileReady || profileLoading" loading :title="t('resellerConsole.common.loading')" />
         <RouterView v-else-if="canRenderCurrentModule" />
         <Card v-else class="p-6 sm:p-8">
@@ -67,6 +46,7 @@ import {
 } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import ResellerConsoleNavigation from '../../components/reseller-console/ResellerConsoleNavigation.vue'
 import ResellerConsoleTopbar from '../../components/reseller-console/ResellerConsoleTopbar.vue'
 import ResellerPageState from '../../components/reseller-console/ResellerPageState.vue'
 import { useResellerProfile } from '../../composables/reseller/useResellerProfile'
@@ -139,29 +119,42 @@ onMounted(initializeProfile)
 </script>
 
 <style scoped>
-/* 控制台各页沿用自己的 Card / 表格 / 筛选条，这里从外壳统一成默认模板的浮起卡片与胶囊按钮；
-   主色改墨色的变量覆盖在 style.css（与个人中心面板、弹窗共用一份）。
-   utilities 层用 !important 把 rounded-xl 钉在 --ui-radius-md 上，所以圆角只能改变量 */
-.reseller-console :deep(.rounded-xl.border.bg-card:not(.border-dashed)) {
-  --ui-radius-md: 22px;
-  border-width: 0;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 28px -14px rgba(0, 0, 0, 0.14);
+/* custom: 控制台所有路由共用紧凑尺度，保留各页的状态、表单和权限控制。 */
+.reseller-console { --ui-radius-md: 12px; --ui-radius-lg: 12px; }
+.reseller-main :deep(.rounded-xl.border.bg-card), .reseller-main :deep(.rounded-2xl.border.bg-card), .reseller-main :deep(.theme-float) {
+  --ui-radius-md: 12px; --ui-radius-lg: 12px; min-width: 0; border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: none;
 }
-.reseller-console :deep(.rounded-xl.border.bg-card > *) {
-  --ui-radius-md: 0.75rem;
+.reseller-main :deep(.rounded-xl.border.bg-card .rounded-xl.border.bg-card),
+.reseller-main :deep(.rounded-xl.border.bg-card .rounded-2xl.border.bg-card) { box-shadow: none; background: var(--ui-bg-soft); }
+.reseller-main :deep(.theme-float) { border-radius: 12px; }
+.reseller-main :deep(.p-5), .reseller-main :deep(.p-6), .reseller-main :deep(.p-7) { padding: 20px; }
+.reseller-main :deep([data-slot='button']) { --ui-radius-sm: 6px; --ui-radius-md: 6px; height: 32px; min-height: 32px; gap: 6px; padding: 6px 10px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; box-shadow: none; }
+.reseller-console .reseller-main :deep([data-slot='button'].bg-primary) { --ui-radius-sm: 6px; --ui-radius-md: 6px; border-radius: 6px; }
+.reseller-main :deep([data-slot='button'] svg) { width: 14px; height: 14px; }
+.reseller-main :deep(input:not([type='checkbox']):not([type='radio']):not([type='file'])),
+.reseller-main :deep([role='combobox']) { min-width: 0; height: 32px; padding: 6px 10px; border-radius: 6px; font-size: 12px; box-shadow: none; }
+.reseller-main :deep(textarea) { border-radius: 6px; font-size: 12px; box-shadow: none; }
+.reseller-main :deep(label) { font-size: 12px; }
+.reseller-main :deep(h2.text-xl), .reseller-main :deep(h2.text-lg) { font-size: 16px; line-height: 24px; }
+.reseller-main :deep(.reseller-data-table table) { min-width: 640px; }
+.reseller-main :deep(th) { height: 40px; padding: 10px 12px; font-size: 12px; white-space: nowrap; }
+.reseller-main :deep(td) { padding: 12px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.reseller-main :deep(td.text-right) { white-space: nowrap; }
+.reseller-main :deep(.reseller-record-card > div:first-child) { align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--ui-border); }
+.reseller-main :deep(.reseller-record-card dl > div) { min-width: 0; overflow-wrap: anywhere; }
+.reseller-main :deep(.reseller-filter-fields) { align-items: end; }
+.reseller-main :deep(.reseller-filter-fields > *) { min-width: 0; }
+.reseller-main :deep(.reseller-withdraw-form) { align-items: start; }
+.reseller-main :deep(.reseller-page > .grid > *), .reseller-main :deep(.reseller-site-editor .grid > *) { min-width: 0; }
+.reseller-main :deep(.reseller-site-editor form > div > div:first-child) { background: transparent; }
+.reseller-main :deep(.reseller-site-editor form section.rounded-2xl.border.bg-card) { border: 0; padding-inline: 0; background: transparent; }
+.reseller-main :deep(.reseller-site-editor form > .sticky) { margin-inline: -20px; padding-inline: 20px; }
+@media (max-width: 767px) {
+  .reseller-main :deep(.p-5), .reseller-main :deep(.p-6), .reseller-main :deep(.p-7) { padding: 16px; }
+  .reseller-main :deep(.reseller-site-editor form > .sticky) { margin-inline: -16px; padding-inline: 16px; }
+  .reseller-main :deep(.reseller-filter-fields) { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 }
-:global(.dark) .reseller-console :deep(.rounded-xl.border.bg-card:not(.border-dashed)) {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
-}
-/* 卡片里再套的卡片不再浮起，退成灰底块 */
-.reseller-console :deep(.rounded-xl.border.bg-card .rounded-xl.border.bg-card:not(.border-dashed)) {
-  --ui-radius-md: 1rem;
-  background-color: color-mix(in srgb, var(--ui-bg-soft) 60%, transparent);
-  box-shadow: none;
-}
-.reseller-console :deep([data-slot='button']) {
-  --ui-radius-sm: 9999px;
-  --ui-radius-md: 9999px;
-  border-radius: 9999px;
+@media (pointer: coarse) {
+  .reseller-main :deep([data-slot='button']), .reseller-main :deep(input:not([type='checkbox']):not([type='radio']):not([type='file'])), .reseller-main :deep([role='combobox']) { min-height: 44px; }
 }
 </style>
