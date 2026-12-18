@@ -39,7 +39,8 @@
             @update:current-image="currentImage = $event"
           />
 
-          <div class="buy-panel theme-float rounded-2xl border border-border/70 bg-card/85 p-5 shadow-sm backdrop-blur-sm md:rounded-[24px] md:p-8 lg:sticky lg:top-24 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 lg:self-start lg:overflow-y-auto">
+          <div ref="purchaseSlotRef" class="min-w-0 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 lg:self-start" :style="desktopPurchase ? { minHeight: `${purchasePanelHeight}px` } : undefined">
+          <div ref="purchasePanelRef" class="buy-panel theme-float rounded-2xl border border-border/70 bg-card/85 p-5 shadow-sm backdrop-blur-sm md:rounded-[24px] md:p-8" :style="purchasePanelStyle">
             <div v-if="categoryName" class="mb-3 inline-flex max-w-full items-center rounded-md bg-secondary px-2.5 py-1 text-xs font-medium text-muted-foreground">{{ categoryName }}</div>
 
             <h1 class="text-balance text-2xl font-bold leading-snug tracking-tight md:text-[28px]">
@@ -167,6 +168,16 @@
               </div>
             </div>
 
+            <CardSecretChoices
+              v-if="cardChoiceItem?.cardSecretMode === 'selectable'"
+              class="mt-4"
+              :item="cardChoiceItem"
+              :title="getLocalizedText(product.title)"
+              compact
+              :show-tour="false"
+              @change="setProductCardSelection"
+            />
+
             <!-- 购买按钮：小屏滚出视野后由底部固定条接管 -->
             <div ref="purchaseActionsRef" class="mt-6 space-y-3">
               <Alert v-if="cannotPurchaseReason" variant="destructive">
@@ -195,6 +206,8 @@
                 <p v-if="affiliateRateHint" class="text-center text-xs text-muted-foreground">{{ affiliateRateHint }}</p>
               </div>
             </div>
+          </div>
+
           </div>
 
           <div v-if="product.content || relatedPosts.length" class="min-w-0 space-y-5 lg:col-span-7 lg:col-start-1 lg:space-y-6">
@@ -278,12 +291,14 @@
 
 <script setup lang="ts">
 import { computed, ref, onUnmounted } from 'vue'
+import { useElementBounding, useMediaQuery } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { PackageCheck, ArrowLeft, Clock, Link2, Lock, Minus, Plus, RotateCw, ShoppingCart, Tag, UserPlus, Zap } from 'lucide-vue-next'
 import { getImageUrl } from '../../utils/image'
 import { processHtmlForDisplay } from '../../utils/content'
 import { useProductDetail } from '../../composables/useProductDetail'
 import ProductStage from '../../components/product/ProductStage.vue'
+import CardSecretChoices from '../../components/checkout/CardSecretChoices.vue'
 import { resolveDetailPrice } from '../../utils/detailPrice'
 import ProductMobileBar from '../../components/product/ProductMobileBar.vue'
 import BreadcrumbNav from '../../components/BreadcrumbNav.vue'
@@ -293,6 +308,20 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
 const { t } = useI18n()
+
+// custom: Grid-sized sticky panels have no travel; keep a slot while pinning below navigation.
+const purchaseSlotRef = ref<HTMLElement | null>(null)
+const purchasePanelRef = ref<HTMLElement | null>(null)
+const desktopPurchase = useMediaQuery('(min-width: 1024px)')
+const { top: purchaseSlotTop, left: purchaseSlotLeft, width: purchaseSlotWidth } = useElementBounding(purchaseSlotRef, { updateTiming: 'next-frame' })
+const { height: purchasePanelHeight } = useElementBounding(purchasePanelRef, { windowScroll: false })
+const purchasePanelStyle = computed(() => desktopPurchase.value && purchaseSlotWidth.value > 0 && purchaseSlotTop.value <= 96 ? {
+  position: 'fixed' as const,
+  top: '6rem',
+  left: `${purchaseSlotLeft.value}px`,
+  width: `${purchaseSlotWidth.value}px`,
+  zIndex: 20,
+} : undefined)
 
 // 视图专属：移动端固定购买条（IntersectionObserver 监听桌面购买区是否出屏）
 const purchaseActionsRef = ref<HTMLElement | null>(null)
@@ -334,6 +363,7 @@ const {
   requiresLogin, requiresSKUSelection, canPurchase, cannotPurchaseReason,
   categoryName, images,
   backToListTo,
+  cardChoiceItem, setProductCardSelection,
   addToCart, buyNow, goLogin, loadProduct,
   canShareAffiliateLink, copyAffiliateLink, affiliateRateHint,
   mobileBarShowMemberPrice, mobileBarMemberPriceDisplay,
@@ -400,10 +430,11 @@ onUnmounted(() => {
   :global(.mengfeifei-scope:has(.feifei-purchase-bar) .app-tabbar) { visibility: hidden; pointer-events: none; }
 }
 
-/* 购买面板跟随滚动时不超过视口，规格很多时在面板内滚动 */
 @media (min-width: 1024px) {
   .buy-panel {
-    max-height: calc(100vh - 7.5rem);
+    max-height: calc(100dvh - 7.5rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
   }
 }
 </style>

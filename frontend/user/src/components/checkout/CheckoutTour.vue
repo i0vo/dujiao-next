@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
-import { useEventListener, usePreferredReducedMotion, useResizeObserver, useSessionStorage } from '@vueuse/core'
+import { useEventListener, usePreferredReducedMotion, useResizeObserver, useLocalStorage } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { Compass, ChevronLeft, ChevronRight, X } from 'lucide-vue-next'
 import { DialogRoot, DialogTrigger, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription, DialogClose } from 'reka-ui'
 import { Button } from '../ui/button'
-import { placeCheckoutTour, type TourRect, type TourSide } from '../../utils/checkoutTour'
+import { canAutoStartCheckoutTour, placeCheckoutTour, type TourRect, type TourSide } from '../../utils/checkoutTour'
 
 const props = defineProps<{ autoStart?: boolean; hasItems?: boolean }>()
 const { t } = useI18n()
-const seen = useSessionStorage('checkout-tour-seen-v2', false)
+const lastStarted = useLocalStorage('checkout-tour-last-started-v3', 0)
 const open = ref(false)
 const start = () => { open.value = true }
 defineExpose({ start })
@@ -77,7 +77,7 @@ watch([open, index], async () => {
 }, { flush: 'post' })
 watch(open, (value) => {
   if (!value) return
-  seen.value = true
+  lastStarted.value = Date.now()
   steps.value = ['welcome', ...['items', 'cards', 'contact', 'payment', 'submit'].filter(key => {
     const element = document.querySelector<HTMLElement>(`[data-checkout-tour="${key}"]`)
     return element && element.getClientRects().length > 0
@@ -86,7 +86,7 @@ watch(open, (value) => {
 })
 let mounted = false
 const autoBegin = () => {
-  if (mounted && props.autoStart && !seen.value) open.value = true
+  if (mounted && props.autoStart && canAutoStartCheckoutTour(lastStarted.value)) open.value = true
 }
 onMounted(() => { mounted = true; autoBegin() })
 watch(() => props.autoStart, autoBegin, { flush: 'post' })

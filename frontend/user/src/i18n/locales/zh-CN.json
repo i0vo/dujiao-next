@@ -40,6 +40,9 @@
   "cardChoices": {
   "available": "{count} 条可选",
   "title": "自选卡密",
+  "select": "选择",
+  "selected": "已选",
+  "switchHint": "点击选择账号，可直接切换；付款后查看密码",
   "hint": "已选 {selected} / {count}",
   "deliveryHint": "付款后查看账号密码",
   "loadFailed": "加载可选卡密失败",

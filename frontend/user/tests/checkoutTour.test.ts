@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { placeCheckoutTour } from '../src/utils/checkoutTour.ts'
+import { canAutoStartCheckoutTour, CHECKOUT_TOUR_INTERVAL, placeCheckoutTour } from '../src/utils/checkoutTour.ts'
+
+test('automatic tour waits four hours between starts', () => {
+  const started = 1_800_000_000_000
+  assert.equal(canAutoStartCheckoutTour(0, started), true)
+  assert.equal(canAutoStartCheckoutTour(started, started + CHECKOUT_TOUR_INTERVAL - 1), false)
+  assert.equal(canAutoStartCheckoutTour(started, started + CHECKOUT_TOUR_INTERVAL), true)
+  assert.equal(canAutoStartCheckoutTour(Number.NaN, started), true)
+})
 
 test('tour stays within a 375px phone viewport', () => {
   const box = placeCheckoutTour({ top: 200, bottom: 300, left: 280, right: 360 }, { width: 375, height: 667 }, 220)

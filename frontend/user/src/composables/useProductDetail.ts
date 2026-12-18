@@ -441,12 +441,20 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     minPurchaseQuantity: normalizeOptionalLimitNumber(product.value.min_purchase_quantity) ?? undefined,
     maxPurchaseQuantity: normalizeOptionalLimitNumber(product.value.max_purchase_quantity) ?? undefined,
     purchaseType: product.value.purchase_type,
+    cardSecretIds: [...productCardIds.value],
     cardSecretMode: product.value.card_secret_mode || 'default',
     fulfillmentType: product.value.fulfillment_type,
     manualFormSchema: product.value.manual_form_schema || {},
     paymentChannelIds: Array.isArray(product.value.payment_channel_ids) && product.value.payment_channel_ids.length > 0 ? product.value.payment_channel_ids : undefined,
     quantity: quantity.value,
   })
+
+  // custom: Scope choices to the active SKU and carry them into checkout.
+  const productCardIds = ref<number[]>([])
+  const cardChoiceItem = computed(() => product.value && selectedSku.value ? buildItemPayload(selectedSku.value) : null)
+  const setProductCardSelection = (ids: number[]) => { productCardIds.value = ids }
+  watch(() => [product.value?.id, selectedSkuId.value], () => { productCardIds.value = [] }, { flush: 'sync' })
+  watch(quantity, value => { productCardIds.value = productCardIds.value.slice(0, value) }, { flush: 'sync' })
 
   const addToCart = () => {
     if (!product.value) return
@@ -733,6 +741,7 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     categoryName, images,
     backToListTo,
     // 动作
+    cardChoiceItem, setProductCardSelection,
     addToCart, buyNow, goLogin, loadProduct,
     // 推广返利：复制带推广码的单品链接
     canShareAffiliateLink, copyAffiliateLink, affiliateRateHint,

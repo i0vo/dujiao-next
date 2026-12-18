@@ -40,6 +40,9 @@
   "cardChoices": {
   "available": "{count} available",
   "title": "Choose your cards",
+  "select": "Select",
+  "selected": "Selected",
+  "switchHint": "Click an account to select or switch. View credentials after payment.",
   "hint": "{selected} / {count} selected",
   "deliveryHint": "View credentials after payment",
   "loadFailed": "Could not load available cards",

@@ -1,3 +1,9 @@
+// custom: Share a four-hour automatic tour cooldown across tabs and sessions.
+export const CHECKOUT_TOUR_INTERVAL = 4 * 60 * 60 * 1000
+export function canAutoStartCheckoutTour(lastStarted: number, now = Date.now()) {
+  return !Number.isFinite(lastStarted) || lastStarted <= 0 || now < lastStarted || now - lastStarted >= CHECKOUT_TOUR_INTERVAL
+}
+
 export interface TourRect {
   top: number
   bottom: number

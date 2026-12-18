@@ -591,6 +591,8 @@ export function useCheckout() {
   const cardSelections = ref<Record<string, { ids: number[]; valid: boolean }>>({})
   const setCardSelection = (item: CartItem, ids: number[], valid: boolean) => {
     cardSelections.value[`${item.productId}:${normalizeSkuId(item.skuId)}`] = { ids, valid }
+    if (isBuyNowMode.value) item.cardSecretIds = [...ids]
+    else cartStore.patchItem(item.productId, item.skuId, { cardSecretIds: [...ids] })
   }
   const canSubmit = computed(() => {
     if (cartItems.value.some(item => item.cardSecretMode !== 'default' && !cardSelections.value[`${item.productId}:${normalizeSkuId(item.skuId)}`]?.valid)) return false

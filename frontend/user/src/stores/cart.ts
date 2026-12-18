@@ -29,6 +29,7 @@ export interface CartItem {
     maxPurchaseQuantity?: number
     purchaseType?: string
     cardSecretMode?: string
+    cardSecretIds?: number[]
     fulfillmentType?: string
     manualFormSchema?: any
     paymentChannelIds?: number[]
@@ -167,6 +168,7 @@ export const useCartStore = defineStore('cart', () => {
             existing.maxPurchaseQuantity = normalizedItem.maxPurchaseQuantity
             existing.purchaseType = normalizedItem.purchaseType
             existing.cardSecretMode = normalizedItem.cardSecretMode
+            existing.cardSecretIds = [...new Set([...(existing.cardSecretIds || []), ...(normalizedItem.cardSecretIds || [])])].slice(0, existing.quantity)
             existing.fulfillmentType = normalizedItem.fulfillmentType
             existing.manualFormSchema = normalizedItem.manualFormSchema
             existing.skuId = normalizedItem.skuId
@@ -200,6 +202,7 @@ export const useCartStore = defineStore('cart', () => {
         if (!target) return
         const qty = clampCartQuantity(quantity, target.maxPurchaseQuantity, target.minPurchaseQuantity)
         target.quantity = qty
+        target.cardSecretIds = target.cardSecretIds?.slice(0, qty)
         persist()
     }
 
