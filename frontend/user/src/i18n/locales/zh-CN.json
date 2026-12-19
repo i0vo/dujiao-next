@@ -38,11 +38,15 @@
     }
 },
   "cardChoices": {
+  "loadMore": "加载更多",
+  "selectedCount": "已选 {count} 件",
+  "limits": "限选 {min}–{max} 件",
+  "selectRequired": "请选择要购买的卡密",
   "available": "{count} 条可选",
   "title": "自选卡密",
   "select": "选择",
   "selected": "已选",
-  "switchHint": "点击选择账号，可直接切换；付款后查看密码",
+  "switchHint": "点选即购 · 付款后取密",
   "hint": "已选 {selected} / {count}",
   "deliveryHint": "付款后查看账号密码",
   "loadFailed": "加载可选卡密失败",

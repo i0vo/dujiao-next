@@ -39,8 +39,9 @@
             @update:current-image="currentImage = $event"
           />
 
-          <div ref="purchaseSlotRef" class="min-w-0 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 lg:self-start" :style="desktopPurchase ? { minHeight: `${purchasePanelHeight}px` } : undefined">
-          <div ref="purchasePanelRef" class="buy-panel theme-float rounded-2xl border border-border/70 bg-card/85 p-5 shadow-sm backdrop-blur-sm md:rounded-[24px] md:p-8" :style="purchasePanelStyle">
+          <div ref="purchaseColumnRef" class="purchase-column min-w-0 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 lg:self-stretch">
+          <div :style="purchasePanelStyle" class="buy-panel theme-float flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm md:rounded-[24px]">
+            <ScrollArea class="buy-panel-content min-h-0 flex-auto" viewport-class="p-5 md:p-6">
             <div v-if="categoryName" class="mb-3 inline-flex max-w-full items-center rounded-md bg-secondary px-2.5 py-1 text-xs font-medium text-muted-foreground">{{ categoryName }}</div>
 
             <h1 class="text-balance text-2xl font-bold leading-snug tracking-tight md:text-[28px]">
@@ -143,7 +144,7 @@
                 <button
                   type="button"
                   class="flex h-9 w-9 items-center justify-center rounded-full text-foreground transition-colors hover:bg-card disabled:opacity-30"
-                  :disabled="quantity <= quantityEffectiveMin"
+                  :disabled="product.card_secret_mode === 'selectable' || quantity <= quantityEffectiveMin"
                   @click="quantity = Math.max(quantityEffectiveMin, quantity - 1)"
                 >
                   <Minus class="h-4 w-4" :stroke-width="2.5" />
@@ -154,13 +155,14 @@
                   class="h-9 w-12 bg-transparent text-center text-sm font-semibold tabular-nums text-foreground outline-none"
                   :aria-label="t('productDetail.quantity')"
                   :value="quantity"
+                  :readonly="product.card_secret_mode === 'selectable'"
                   @change="handleQuantityInput($event)"
                   @keydown.enter.prevent="($event.target as HTMLInputElement)?.blur()"
                 />
                 <button
                   type="button"
                   class="flex h-9 w-9 items-center justify-center rounded-full text-foreground transition-colors hover:bg-card disabled:opacity-30"
-                  :disabled="quantityEffectiveLimit !== null && quantity >= quantityEffectiveLimit"
+                  :disabled="product.card_secret_mode === 'selectable' || (quantityEffectiveLimit !== null && quantity >= quantityEffectiveLimit)"
                   @click="quantity = quantity + 1"
                 >
                   <Plus class="h-4 w-4" :stroke-width="2.5" />
@@ -175,11 +177,14 @@
               :title="getLocalizedText(product.title)"
               compact
               :show-tour="false"
+              :selection-limit="quantityEffectiveLimit"
               @change="setProductCardSelection"
             />
 
-            <!-- 购买按钮：小屏滚出视野后由底部固定条接管 -->
-            <div ref="purchaseActionsRef" class="mt-6 space-y-3">
+            </ScrollArea>
+
+            <!-- custom: Keep purchase actions visible while long product options scroll above. -->
+            <div ref="purchaseActionsRef" class="shrink-0 space-y-3 border-t border-border/60 bg-card px-5 py-4 md:px-6">
               <Alert v-if="cannotPurchaseReason" variant="destructive">
                 <AlertDescription class="font-semibold">{{ cannotPurchaseReason }}</AlertDescription>
               </Alert>
@@ -291,7 +296,7 @@
 
 <script setup lang="ts">
 import { computed, ref, onUnmounted } from 'vue'
-import { useElementBounding, useMediaQuery } from '@vueuse/core'
+import { useElementBounding } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { PackageCheck, ArrowLeft, Clock, Link2, Lock, Minus, Plus, RotateCw, ShoppingCart, Tag, UserPlus, Zap } from 'lucide-vue-next'
 import { getImageUrl } from '../../utils/image'
@@ -299,6 +304,7 @@ import { processHtmlForDisplay } from '../../utils/content'
 import { useProductDetail } from '../../composables/useProductDetail'
 import ProductStage from '../../components/product/ProductStage.vue'
 import CardSecretChoices from '../../components/checkout/CardSecretChoices.vue'
+import ScrollArea from '../../components/ui/scroll-area/ScrollArea.vue'
 import { resolveDetailPrice } from '../../utils/detailPrice'
 import ProductMobileBar from '../../components/product/ProductMobileBar.vue'
 import BreadcrumbNav from '../../components/BreadcrumbNav.vue'
@@ -309,19 +315,12 @@ import { Button } from '@/components/ui/button'
 
 const { t } = useI18n()
 
-// custom: Grid-sized sticky panels have no travel; keep a slot while pinning below navigation.
-const purchaseSlotRef = ref<HTMLElement | null>(null)
-const purchasePanelRef = ref<HTMLElement | null>(null)
-const desktopPurchase = useMediaQuery('(min-width: 1024px)')
-const { top: purchaseSlotTop, left: purchaseSlotLeft, width: purchaseSlotWidth } = useElementBounding(purchaseSlotRef, { updateTiming: 'next-frame' })
-const { height: purchasePanelHeight } = useElementBounding(purchasePanelRef, { windowScroll: false })
-const purchasePanelStyle = computed(() => desktopPurchase.value && purchaseSlotWidth.value > 0 && purchaseSlotTop.value <= 96 ? {
-  position: 'fixed' as const,
-  top: '6rem',
-  left: `${purchaseSlotLeft.value}px`,
-  width: `${purchaseSlotWidth.value}px`,
-  zIndex: 20,
-} : undefined)
+// custom: Fit the initial position as well as the pinned position without covering purchase actions.
+const purchaseColumnRef = ref<HTMLElement | null>(null)
+const { top: purchaseColumnTop } = useElementBounding(purchaseColumnRef, { updateTiming: 'next-frame' })
+const purchasePanelStyle = computed(() => ({
+  '--purchase-panel-top': Math.max(96, purchaseColumnTop.value) + 'px',
+}))
 
 // 视图专属：移动端固定购买条（IntersectionObserver 监听桌面购买区是否出屏）
 const purchaseActionsRef = ref<HTMLElement | null>(null)
@@ -370,7 +369,7 @@ const {
   mobileBarShowSkuPromotionPrice, mobileBarSkuPromotionPriceDisplay,
   mobileBarShowSkuPrice, mobileBarSkuPriceDisplay,
   mobileBarShowProductPromotionPrice, mobileBarProductPromotionPriceDisplay, mobileBarProductPriceDisplay,
-} = useProductDetail({ onLoaded: () => setupMobileBarObserver() })
+} = useProductDetail({ selectCards: true, onLoaded: () => setupMobileBarObserver() })
 
 // 主操作用墨色，与首页一致；蓝色只留给链接
 const inkButton = 'h-11 rounded-xl px-3 text-sm bg-foreground font-semibold text-background hover:bg-foreground/85'
@@ -430,11 +429,14 @@ onUnmounted(() => {
   :global(.mengfeifei-scope:has(.feifei-purchase-bar) .app-tabbar) { visibility: hidden; pointer-events: none; }
 }
 
+/* custom: A stretched grid column bounds native sticky positioning before the footer. */
 @media (min-width: 1024px) {
+  .purchase-column { min-height: calc(100dvh - 7.5rem); }
   .buy-panel {
-    max-height: calc(100dvh - 7.5rem);
-    overflow-y: auto;
-    scrollbar-width: thin;
+    position: sticky;
+    top: 6rem;
+    max-height: calc(100dvh - var(--purchase-panel-top, 6rem) - 1.5rem);
   }
 }
+
 </style>

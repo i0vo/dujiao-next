@@ -24,7 +24,7 @@ import { useAffiliateProductLink } from './useAffiliateProductLink'
  * 视图专属的移动端购买条（IntersectionObserver + DOM ref）仍留在各视图中，
  * 通过 options.onLoaded 在商品加载完成后回调以初始化。
  */
-export function useProductDetail(options: { onLoaded?: () => void } = {}) {
+export function useProductDetail(options: { onLoaded?: () => void; selectCards?: boolean } = {}) {
   const route = useRoute()
   const router = useRouter()
   const { t } = useI18n()
@@ -74,6 +74,7 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
   const currentImage = ref<string>('')
   const selectedSkuId = ref(0)
   const quantity = ref(1)
+  const productCardsValid = ref(false)
   const purchaseWarning = ref('')
 
   const activeSkus = computed(() => {
@@ -324,6 +325,7 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     if (product.value.stock_status === 'out_of_stock') return false
     if (selectedSku.value && !isSkuPurchasable(selectedSku.value)) return false
     if (stockBelowMinPurchase.value) return false
+    if (options.selectCards && product.value.card_secret_mode === 'selectable' && !productCardsValid.value) return false
     return true
   })
   const cannotPurchaseReason = computed(() => {
@@ -331,6 +333,7 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     if (requiresLogin.value) return ''
     if (requiresSKUSelection.value) return t('productDetail.skuRequired')
     if (stockBelowMinPurchase.value) return t('productDetail.stockBelowMinPurchase', { count: quantityEffectiveMin.value })
+    if (options.selectCards && product.value.card_secret_mode === 'selectable' && !productCardsValid.value) return t('cardChoices.selectRequired')
     if (canPurchase.value) return ''
     return t('productDetail.stockUnavailable')
   })
@@ -452,8 +455,12 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
   // custom: Scope choices to the active SKU and carry them into checkout.
   const productCardIds = ref<number[]>([])
   const cardChoiceItem = computed(() => product.value && selectedSku.value ? buildItemPayload(selectedSku.value) : null)
-  const setProductCardSelection = (ids: number[]) => { productCardIds.value = ids }
-  watch(() => [product.value?.id, selectedSkuId.value], () => { productCardIds.value = [] }, { flush: 'sync' })
+  const setProductCardSelection = (ids: number[], valid: boolean) => {
+    productCardIds.value = ids
+    productCardsValid.value = valid
+    quantity.value = ids.length
+  }
+  watch(() => [product.value?.id, selectedSkuId.value], () => { productCardIds.value = []; productCardsValid.value = false }, { flush: 'sync' })
   watch(quantity, value => { productCardIds.value = productCardIds.value.slice(0, value) }, { flush: 'sync' })
 
   const addToCart = () => {
@@ -695,18 +702,18 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     () => selectedSkuId.value,
     () => {
       purchaseWarning.value = ''
-      quantity.value = quantityEffectiveMin.value
+      quantity.value = options.selectCards && product.value?.card_secret_mode === 'selectable' ? productCardIds.value.length : quantityEffectiveMin.value
     }
   )
 
   watch(quantityEffectiveMin, (minimum) => {
-    if (minimum > quantity.value) {
+    if ((!options.selectCards || product.value?.card_secret_mode !== 'selectable') && minimum > quantity.value) {
       quantity.value = minimum
     }
   })
 
   watch(quantityEffectiveLimit, (limit) => {
-    if (limit !== null && quantity.value > limit) {
+    if ((!options.selectCards || product.value?.card_secret_mode !== 'selectable') && limit !== null && quantity.value > limit) {
       quantity.value = Math.max(quantityEffectiveMin.value, limit)
     }
   })

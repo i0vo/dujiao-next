@@ -591,8 +591,17 @@ export function useCheckout() {
   const cardSelections = ref<Record<string, { ids: number[]; valid: boolean }>>({})
   const setCardSelection = (item: CartItem, ids: number[], valid: boolean) => {
     cardSelections.value[`${item.productId}:${normalizeSkuId(item.skuId)}`] = { ids, valid }
-    if (isBuyNowMode.value) item.cardSecretIds = [...ids]
-    else cartStore.patchItem(item.productId, item.skuId, { cardSecretIds: [...ids] })
+    // custom: Selection is the quantity source in both checkout modes.
+    const patch = { cardSecretIds: [...ids], ...(item.cardSecretMode === 'selectable' ? { quantity: ids.length } : {}) }
+    const changed = patch.quantity !== undefined && item.quantity !== patch.quantity
+      || (item.cardSecretIds || []).join(',') !== ids.join(',')
+    if (!changed) return
+    if (isBuyNowMode.value) Object.assign(item, patch)
+    else cartStore.patchItem(item.productId, item.skuId, patch)
+    preview.value = null
+    previewRequestId.value++
+    previewLoading.value = false
+    couponRefreshing.value = false
   }
   const canSubmit = computed(() => {
     if (cartItems.value.some(item => item.cardSecretMode !== 'default' && !cardSelections.value[`${item.productId}:${normalizeSkuId(item.skuId)}`]?.valid)) return false

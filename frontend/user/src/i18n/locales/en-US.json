@@ -38,11 +38,15 @@
     }
 },
   "cardChoices": {
+  "loadMore": "Load more",
+  "selectedCount": "{count} selected",
+  "limits": "{min}–{max} items",
+  "selectRequired": "Choose the cards you want to purchase",
   "available": "{count} available",
   "title": "Choose your cards",
   "select": "Select",
   "selected": "Selected",
-  "switchHint": "Click an account to select or switch. View credentials after payment.",
+  "switchHint": "Select cards · Reveal after payment",
   "hint": "{selected} / {count} selected",
   "deliveryHint": "View credentials after payment",
   "loadFailed": "Could not load available cards",
