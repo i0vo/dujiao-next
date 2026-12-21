@@ -17,8 +17,10 @@ export const useAppStore = defineStore('app', () => {
     // 服务器与客户端的时间偏移量（毫秒），serverTime = clientTime + offset
     const serverTimeOffset = ref(0)
     const siteIconHref = computed(() => {
+        const siteLogo = String(config.value?.brand?.site_logo || '').trim()
         const siteIcon = String(config.value?.brand?.site_icon || '').trim()
-        return siteIcon ? getImageUrl(siteIcon) : '/dj.svg'
+        const siteImage = siteLogo || siteIcon
+        return siteImage ? getImageUrl(siteImage) : '/dj.svg'
     })
     const isResellerTenant = computed(() => {
         return String(config.value?.tenant?.mode || '').trim().toLowerCase() === 'reseller'
