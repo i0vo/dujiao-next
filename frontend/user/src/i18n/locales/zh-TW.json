@@ -38,6 +38,9 @@
     }
 },
   "cardChoices": {
+  "pageSize": "每頁顯示筆數",
+  "perPage": "每頁 {count} 筆",
+  "pagination": "自選卡密分頁",
   "loadMore": "載入更多",
   "selectedCount": "已選 {count} 件",
   "limits": "限選 {min}–{max} 件",

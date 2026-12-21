@@ -333,7 +333,7 @@ export function useProductDetail(options: { onLoaded?: () => void; selectCards?:
     if (requiresLogin.value) return ''
     if (requiresSKUSelection.value) return t('productDetail.skuRequired')
     if (stockBelowMinPurchase.value) return t('productDetail.stockBelowMinPurchase', { count: quantityEffectiveMin.value })
-    if (options.selectCards && product.value.card_secret_mode === 'selectable' && !productCardsValid.value) return t('cardChoices.selectRequired')
+    if (options.selectCards && product.value.card_secret_mode === 'selectable' && !productCardsValid.value) return ''
     if (canPurchase.value) return ''
     return t('productDetail.stockUnavailable')
   })

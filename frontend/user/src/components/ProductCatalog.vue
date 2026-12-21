@@ -226,12 +226,6 @@
       </div>
     </div>
 
-    <ProductQuickBuy
-      v-if="quickBuyProduct"
-      :product="quickBuyProduct"
-      :visible="quickBuyVisible"
-      @update:visible="quickBuyVisible = $event"
-    />
   </div>
 </template>
 
@@ -246,7 +240,6 @@ import { useLocalized } from '../composables/useProduct'
 import { useProductList } from '../composables/useProductList'
 import { useProductListGroups } from '../composables/useProductListGroups'
 import ProductCard, { rowColsClass } from './ProductCard.vue'
-import ProductQuickBuy from './ProductQuickBuy.vue'
 import PaginationNav from './PaginationNav.vue'
 import EmptyState from './EmptyState.vue'
 import { Button } from '@/components/ui/button'
@@ -342,11 +335,9 @@ watch(activeGroup, (group) => {
   if (group?.children.length && selectedCategory.value === group.id) railOpen.value = true
 })
 
-const quickBuyProduct = ref<any>(null)
-const quickBuyVisible = ref(false)
 const openQuickBuy = (product: any) => {
-  quickBuyProduct.value = product
-  quickBuyVisible.value = true
+  // custom: 首页购买入口直接进入详情页，购买配置只在详情页展示。
+  goToProduct(product.slug)
 }
 
 const goToProduct = (slug: string) => {

@@ -38,6 +38,9 @@
     }
 },
   "cardChoices": {
+  "pageSize": "Items per page",
+  "perPage": "{count} per page",
+  "pagination": "Card selection pages",
   "loadMore": "Load more",
   "selectedCount": "{count} selected",
   "limits": "{min}–{max} items",
