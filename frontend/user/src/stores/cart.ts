@@ -32,6 +32,7 @@ export interface CartItem {
     cardSecretIds?: number[]
     fulfillmentType?: string
     manualFormSchema?: any
+    manualFormData?: Record<string, unknown>
     paymentChannelIds?: number[]
 }
 
@@ -171,6 +172,7 @@ export const useCartStore = defineStore('cart', () => {
             existing.cardSecretIds = [...new Set([...(existing.cardSecretIds || []), ...(normalizedItem.cardSecretIds || [])])].slice(0, existing.quantity)
             existing.fulfillmentType = normalizedItem.fulfillmentType
             existing.manualFormSchema = normalizedItem.manualFormSchema
+            existing.manualFormData = normalizedItem.manualFormData
             existing.skuId = normalizedItem.skuId
             existing.skuCode = normalizedItem.skuCode
             existing.skuSpecValues = normalizedItem.skuSpecValues

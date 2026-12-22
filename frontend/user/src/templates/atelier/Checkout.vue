@@ -5,7 +5,6 @@
         <div>
           <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
             <h1 class="text-[26px] font-bold tracking-[-0.025em] md:text-[30px]">{{ t('checkout.title') }}</h1>
-            <CheckoutTour ref="checkoutTourRef" :has-items="cartItems.length > 0" :auto-start="cartItems.some(row => row.cardSecretMode === 'selectable')" />
           </div>
           <p class="mt-1 text-sm text-muted-foreground">{{ t('checkout.subtitle') }}</p>
         </div>
@@ -79,7 +78,7 @@
             :key="cartItemKey(item)"
             :item="item"
             :title="getLocalizedText(item.title)"
-            @tour="checkoutTourRef?.start()"
+            :show-tour="false"
             @change="(ids, valid) => setCardSelection(item, ids, valid)"
           />
           <CheckoutManualForm
@@ -308,7 +307,6 @@ import { ArrowRight, Check } from 'lucide-vue-next'
 import { pageAlertVariant, pageAlertToneClass } from '../../utils/alerts'
 import ImageCaptcha from '../../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../../components/captcha/TurnstileCaptcha.vue'
-import CheckoutTour from '../../components/checkout/CheckoutTour.vue'
 import CardSecretChoices from '../../components/checkout/CardSecretChoices.vue'
 import CheckoutManualForm from '../../components/checkout/CheckoutManualForm.vue'
 import EmptyState from '../../components/EmptyState.vue'
@@ -324,7 +322,7 @@ import { useCheckout } from '../../composables/useCheckout'
 const { t } = useI18n()
 
 const {
-  checkoutTourRef, userAuthStore, getLocalizedText, formatPrice, getImageUrl,
+  userAuthStore, getLocalizedText, formatPrice, getImageUrl,
   setCardSelection, isBuyNowMode, cartItems, totalItems, cartItemKey, checkoutItemImage, itemSkuDisplay,
   itemStockExceeded, itemStockHint,
   checkoutItemCurrency, checkoutItemPriceParts, checkoutItemOriginalPriceParts, checkoutItemHasPriceDiscount,

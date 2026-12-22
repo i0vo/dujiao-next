@@ -181,6 +181,16 @@
               @change="setProductCardSelection"
             />
 
+            <CheckoutManualForm
+              v-model="productManualFormData"
+              class="mt-4"
+              compact
+              :manual-form-products="productManualFormProducts"
+              :submit-attempted="false"
+              :get-manual-field-label="field => getLocalizedText(field.label) || field.key"
+              :get-manual-field-placeholder="field => getLocalizedText(field.placeholder)"
+              :manual-field-error="() => ''"
+            />
             </ScrollArea>
 
             <!-- custom: Keep purchase actions visible while long product options scroll above. -->
@@ -304,6 +314,7 @@ import { processHtmlForDisplay } from '../../utils/content'
 import { useProductDetail } from '../../composables/useProductDetail'
 import ProductStage from '../../components/product/ProductStage.vue'
 import CardSecretChoices from '../../components/checkout/CardSecretChoices.vue'
+import CheckoutManualForm from '../../components/checkout/CheckoutManualForm.vue'
 import ScrollArea from '../../components/ui/scroll-area/ScrollArea.vue'
 import { resolveDetailPrice } from '../../utils/detailPrice'
 import ProductMobileBar from '../../components/product/ProductMobileBar.vue'
@@ -363,6 +374,7 @@ const {
   categoryName, images,
   backToListTo,
   cardChoiceItem, setProductCardSelection,
+  productManualFormData, productManualFormProducts,
   addToCart, buyNow, goLogin, loadProduct,
   canShareAffiliateLink, copyAffiliateLink, affiliateRateHint,
   mobileBarShowMemberPrice, mobileBarMemberPriceDisplay,

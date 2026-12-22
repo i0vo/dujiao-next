@@ -1,18 +1,18 @@
 <template>
   <div
     v-if="manualFormProducts.length"
-    class="rounded-2xl border bg-card text-card-foreground p-6"
+    :class="compact ? 'border-t border-border pt-4 text-card-foreground' : 'rounded-2xl border bg-card text-card-foreground p-6'"
   >
-    <h2 class="mb-2 text-lg font-bold text-foreground">{{ t('checkout.manualFormTitle') }}</h2>
-    <p class="mb-4 text-xs text-muted-foreground">{{ t('checkout.manualFormTip') }}</p>
+    <h2 :class="compact ? 'mb-3 text-sm font-semibold' : 'mb-2 text-lg font-bold text-foreground'">{{ t('checkout.manualFormTitle') }}</h2>
+    <p v-if="!compact" class="mb-4 text-xs text-muted-foreground">{{ t('checkout.manualFormTip') }}</p>
     <div class="space-y-5">
       <div
         v-for="manualItem in manualFormProducts"
         :key="manualItem.itemKey"
-        class="rounded-2xl bg-secondary/60 p-4"
+        :class="compact ? '' : 'rounded-2xl bg-secondary/60 p-4'"
       >
-        <h3 class="mb-3 text-sm font-semibold text-foreground">{{ manualItemTitle(manualItem) }}</h3>
-        <div class="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
+        <h3 v-if="!compact" class="mb-3 text-sm font-semibold text-foreground">{{ manualItemTitle(manualItem) }}</h3>
+        <div :class="compact ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2'">
           <div v-for="field in manualItem.fields" :key="`${manualItem.itemKey}-${field.key}`" class="space-y-1.5">
             <label class="block text-[13px] font-medium text-muted-foreground">
               {{ getManualFieldLabel(field) }}
@@ -36,7 +36,7 @@
               <SelectTrigger class="h-10 w-full bg-card">
                 <SelectValue :placeholder="t('checkout.manualFormSelectPlaceholder')" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent :body-lock="false" :disable-outside-pointer-events="false">
                 <SelectItem v-for="option in field.options" :key="option" :value="option">{{ option }}</SelectItem>
               </SelectContent>
             </Select>
@@ -117,6 +117,7 @@ interface ManualFormProduct {
 }
 
 const props = defineProps<{
+  compact?: boolean
   manualFormProducts: ManualFormProduct[]
   modelValue: Record<string, Record<string, any>>
   submitAttempted: boolean

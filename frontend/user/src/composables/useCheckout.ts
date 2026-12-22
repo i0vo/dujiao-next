@@ -405,7 +405,10 @@ export function useCheckout() {
     const nextData: Record<string, Record<string, any>> = {}
     products.forEach((product) => {
       const key = product.itemKey
-      const current = manualFormData.value[key] || {}
+      const carried = Object.assign({}, ...cartItems.value
+        .filter(item => String(item.productId) === key)
+        .map(item => item.manualFormData || {}))
+      const current = { ...carried, ...manualFormData.value[key] }
       const formValues: Record<string, any> = {}
       product.fields.forEach((field) => {
         const currentValue = current[field.key]
@@ -587,7 +590,6 @@ export function useCheckout() {
     guestTurnstileToken.value = ''
   }
 
-  const checkoutTourRef = ref<{ start: () => void } | null>(null)
   const cardSelections = ref<Record<string, { ids: number[]; valid: boolean }>>({})
   const setCardSelection = (item: CartItem, ids: number[], valid: boolean) => {
     cardSelections.value[`${item.productId}:${normalizeSkuId(item.skuId)}`] = { ids, valid }
@@ -1132,7 +1134,6 @@ export function useCheckout() {
   }
 
   return {
-    checkoutTourRef,
     // stores / helpers
     userAuthStore,
     getLocalizedText,

@@ -419,6 +419,21 @@ export function useProductDetail(options: { onLoaded?: () => void; selectCards?:
     return Number(matched?.quantity || 0)
   }
 
+  // custom: Delivery details are shared by this product's SKUs and carried into checkout.
+  const productManualFormData = ref<Record<string, Record<string, any>>>({})
+  const productManualFormProducts = computed(() => {
+    const fields = product.value?.manual_form_schema?.fields
+    if (!Array.isArray(fields) || !fields.length) return []
+    return [{
+      itemKey: String(product.value.id),
+      productId: product.value.id,
+      title: product.value.title,
+      skuCount: 1,
+      fields: fields.map((field: any) => ({ ...field, options: field.options || [] })),
+    }]
+  })
+  watch(() => product.value?.id, () => { productManualFormData.value = {} })
+
   const buildItemPayload = (sku: any) => ({
     productId: product.value.id,
     skuId: normalizeSkuId(sku?.id),
@@ -448,6 +463,7 @@ export function useProductDetail(options: { onLoaded?: () => void; selectCards?:
     cardSecretMode: product.value.card_secret_mode || 'default',
     fulfillmentType: product.value.fulfillment_type,
     manualFormSchema: product.value.manual_form_schema || {},
+    manualFormData: JSON.parse(JSON.stringify(productManualFormData.value[String(product.value.id)] || {})),
     paymentChannelIds: Array.isArray(product.value.payment_channel_ids) && product.value.payment_channel_ids.length > 0 ? product.value.payment_channel_ids : undefined,
     quantity: quantity.value,
   })
@@ -749,6 +765,7 @@ export function useProductDetail(options: { onLoaded?: () => void; selectCards?:
     backToListTo,
     // 动作
     cardChoiceItem, setProductCardSelection,
+    productManualFormData, productManualFormProducts,
     addToCart, buyNow, goLogin, loadProduct,
     // 推广返利：复制带推广码的单品链接
     canShareAffiliateLink, copyAffiliateLink, affiliateRateHint,
