@@ -3,11 +3,11 @@
     <!-- Hero：banner，卡片模式下右侧并排最新动态 -->
     <section v-if="showHeroSection" class="relative z-10 pt-24">
       <div class="container mx-auto grid gap-4 px-4 lg:grid-cols-12">
-        <div v-if="bannerLoading" class="theme-skeleton" :class="[bannerSizeClass, showNewsPanel ? 'lg:col-span-8' : 'lg:col-span-12']"></div>
+        <div v-if="bannerLoading" class="theme-skeleton" :class="[bannerSizeClass, 'lg:col-span-12']"></div>
         <div
           v-else
           class="relative isolate flex flex-col justify-end overflow-hidden bg-neutral-900 p-5 md:p-9"
-          :class="[bannerSizeClass, showNewsPanel ? 'lg:col-span-8' : 'lg:col-span-12']"
+          :class="[bannerSizeClass, 'lg:col-span-12']"
           @touchstart="onBannerTouchStart"
           @touchend="onBannerTouchEnd"
         >
@@ -48,47 +48,6 @@
           </div>
         </div>
 
-        <aside v-if="showNewsPanel && leadPost" class="theme-float hidden flex-col overflow-hidden rounded-[28px] bg-card p-5 pb-3 lg:col-span-4 lg:flex lg:h-80">
-          <h2 class="flex items-center justify-between gap-3 px-1 text-[17px] font-bold">
-            {{ t('home.latest.title') }}
-            <span class="flex gap-1.5">
-              <router-link v-if="blogEnabled" to="/blog" class="theme-pill-link"><Newspaper class="mr-1 h-3.5 w-3.5" aria-hidden="true" />{{ t('nav.blog') }}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" /></router-link>
-              <router-link v-if="noticeEnabled" to="/notice" class="theme-pill-link"><Bell class="mr-1 h-3.5 w-3.5" aria-hidden="true" />{{ t('nav.notice') }}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" /></router-link>
-            </span>
-          </h2>
-
-          <!-- 头条：最新一条放大，带类型、摘要和配图 -->
-          <router-link
-            :to="`/blog/${leadPost.slug}`"
-            class="group mt-4 flex min-h-0 flex-1 items-start gap-3 px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2 text-xs text-muted-foreground">
-                <Badge variant="secondary"><component :is="postTypeIcon(leadPost)" class="h-3 w-3" aria-hidden="true" />{{ postTypeLabel(leadPost) }}</Badge>
-                <time class="tabular-nums">{{ formatDate(leadPost.published_at) }}</time>
-              </div>
-              <h3 class="mt-2 line-clamp-2 text-xl font-bold leading-snug transition-colors group-hover:text-primary">{{ getLocalizedText(leadPost.title) }}</h3>
-              <p v-if="getLocalizedText(leadPost.summary)" class="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{{ getLocalizedText(leadPost.summary) }}</p>
-            </div>
-            <img v-if="leadPost.thumbnail" :src="getImageUrl(leadPost.thumbnail)" alt="" class="h-16 w-16 shrink-0 rounded-xl object-cover" />
-          </router-link>
-
-          <ol v-if="posts.length > 1" class="mx-1 divide-y border-t">
-            <li v-for="post in posts.slice(1)" :key="post.id">
-              <router-link
-                :to="`/blog/${post.slug}`"
-                class="flex h-9 items-center gap-2.5 text-sm transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
-              >
-                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground" :title="postTypeLabel(post)">
-                  <component :is="postTypeIcon(post)" class="h-3.5 w-3.5" aria-hidden="true" />
-                  <span class="sr-only">{{ postTypeLabel(post) }}</span>
-                </span>
-                <span class="min-w-0 flex-1 truncate font-medium">{{ getLocalizedText(post.title) }}</span>
-                <time class="shrink-0 text-xs tabular-nums text-muted-foreground">{{ formatDate(post.published_at) }}</time>
-              </router-link>
-            </li>
-          </ol>
-        </aside>
       </div>
     </section>
 
@@ -100,11 +59,11 @@
       @category-name="seoCategoryName = $event"
     >
       <!-- custom: 最新公告紧邻搜索入口，独立于下方文章列表。 -->
-      <template #before-products>
-        <section v-if="noticeEnabled && (noticeLoading || noticeError || latestNotice)" class="recent-notice relative mb-4 rounded-xl border border-border/60 bg-card/40" :aria-label="t('home.recentActivity')" @pointerenter="onNoticePointerEnter" @pointerleave="onNoticePointerLeave" @focusin="onNoticeFocusIn" @focusout="onNoticeFocusOut">
-          <svg class="notice-waves" viewBox="0 0 260 100" fill="none" aria-hidden="true" focusable="false">
-            <g class="notice-wave-flow"><path d="M18 -12C55 60 107 -35 158 15S238 72 278 0M4 1C48 82 105 -13 155 35S234 92 279 20M-10 14C42 104 100 9 152 55S232 112 280 40M-24 27C36 126 96 31 149 75S230 132 281 60" /></g>
-            <g class="notice-wave-flow notice-wave-echo"><path d="M0 45C55 0 112 90 170 42S245 20 280 54M0 58C55 13 112 103 170 55S245 33 280 67" /></g>
+      <template #before-search>
+        <section v-if="noticeEnabled && (noticeLoading || noticeError || latestNotice)" class="recent-notice relative mb-4 flex h-[248px] flex-col rounded-xl border border-border/60 border-b-2 bg-card/40" :aria-label="t('nav.notice')" @pointerenter="onNoticePointerEnter" @pointerleave="onNoticePointerLeave" @focusin="onNoticeFocusIn" @focusout="onNoticeFocusOut">
+          <svg class="notice-waves" viewBox="0 0 320 180" fill="none" aria-hidden="true" focusable="false">
+            <g class="notice-grid"><path d="M210 0 320 55M175 0 320 72M150 8 320 98M138 43 320 125M132 80 320 153M150 122 320 177" /><path d="M215 0 160 180M258 0 203 180M301 0 246 180M320 42 278 180" /></g>
+            <g class="notice-dots"><circle cx="222" cy="72" r="2.5" /><circle cx="282" cy="112" r="2" /><circle cx="304" cy="48" r="1.75" /></g>
           </svg>
           <div v-if="noticeLoading" class="flex h-[100px] items-center gap-3 px-4" role="status" :aria-label="t('common.loading')">
             <span class="theme-skeleton h-8 w-8 shrink-0 rounded-lg" />
@@ -115,77 +74,27 @@
             <span class="min-w-0 flex-1">{{ t('home.recentActivity') }} · {{ t('emptyState.error') }}</span>
             <button type="button" class="min-h-11 px-2 font-medium text-foreground underline-offset-4 hover:underline" @click="loadLatestNotice">{{ t('common.retry') }}</button>
           </div>
-          <div v-else-if="latestNotice" class="px-4 py-3">
+          <div v-else-if="latestNotice" class="flex min-h-0 flex-1 flex-col px-4 py-3">
             <div class="mb-2 flex h-4 items-center justify-between gap-3">
-              <span class="inline-flex items-center gap-2 text-[10px] font-medium tracking-wide text-muted-foreground"><span class="notice-beacon flex h-5 w-5 items-center justify-center rounded-md bg-secondary text-foreground"><Bell class="h-3 w-3" aria-hidden="true" /></span>{{ t('home.recentActivity') }}</span>
+              <span class="notice-label inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-foreground"><span class="notice-beacon flex h-6 w-6 items-center justify-center rounded-md bg-secondary text-foreground"><Bell class="h-3.5 w-3.5" aria-hidden="true" /></span><span class="relative pb-1">{{ t('nav.notice') }}<span class="absolute inset-x-0 bottom-0 h-px bg-foreground/40" aria-hidden="true"></span></span></span>
               <div v-if="notices.length > 1" class="flex items-center gap-1" aria-hidden="true">
                 <span v-for="notice in notices" :key="notice.slug" class="notice-dot h-[3px] w-3 overflow-hidden rounded-full bg-muted-foreground/15"><span class="block h-full w-full origin-left rounded-full bg-foreground/65" :class="notice.slug === latestNotice.slug ? 'scale-x-100' : 'scale-x-0'" /></span>
               </div>
             </div>
-            <div class="relative grid overflow-hidden">
+            <div class="relative grid min-h-0 flex-1 overflow-hidden">
               <Transition :name="noticeTransition">
-                <router-link :key="latestNotice.slug" :to="`/blog/${latestNotice.slug}`" class="notice-link group col-start-1 row-start-1 flex h-12 min-w-0 items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary">
-                  <span class="notice-number shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground/50" aria-hidden="true">{{ String(noticeIndex + 1).padStart(2, '0') }}</span>
-                  <div class="min-w-0 flex-1">
-                    <h2 class="notice-headline truncate text-[13px] font-semibold leading-5 tracking-tight md:text-sm">{{ getLocalizedText(latestNotice.title) }}</h2>
-                    <p v-if="noticeSummary" class="notice-excerpt mt-1 truncate text-[11px] leading-5 text-muted-foreground md:text-xs">{{ noticeSummary }}</p>
-                  </div>
-                  <ChevronRight class="latest-post-arrow h-4 w-4 shrink-0 text-muted-foreground/60" aria-hidden="true" />
-                </router-link>
+                <div :key="latestNotice.slug" class="notice-link group col-start-1 row-start-1 flex h-full min-h-0 min-w-0 items-start gap-3 rounded-sm">
+                  <div class="notice-content min-h-0 min-w-0 flex-1 overflow-auto pr-2 text-[12px] leading-5 text-muted-foreground md:text-[13px]" v-html="noticeContent"></div>
+                </div>
               </Transition>
             </div>
           </div>
+          <div v-if="latestNotice" class="notice-progress" :style="{ width: `${((noticeIndex + 1) / Math.max(notices.length, 1)) * 100}%` }" aria-hidden="true"></div>
         </section>
       </template>
     </ProductCatalog>
 
 
-    <!-- custom: 商品列表下方在所有屏幕尺寸保留文章模块。 -->
-    <div v-if="latestSectionVisible">
-    <section class="relative z-10 py-5 md:py-6">
-      <div class="container mx-auto px-4">
-        <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 class="theme-section-heading text-xl md:text-2xl">{{ t('home.latest.title') }}</h2>
-            <p class="mt-1 text-sm text-muted-foreground">{{ t('home.latest.description') }}</p>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <router-link v-if="blogEnabled" to="/blog" class="theme-pill-link"><Newspaper class="mr-1 h-3.5 w-3.5" aria-hidden="true" />{{ t('nav.blog') }}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" /></router-link>
-            <router-link v-if="noticeEnabled" to="/notice" class="theme-pill-link"><Bell class="mr-1 h-3.5 w-3.5" aria-hidden="true" />{{ t('nav.notice') }}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" /></router-link>
-          </div>
-        </div>
-
-        <!-- custom: 双列文章目录，手机单列；使用原生链接支持键盘导航。 -->
-        <div v-if="posts.length > 0" class="grid grid-cols-1 gap-x-8 md:grid-cols-2">
-          <router-link
-            v-for="post in posts"
-            :key="post.id"
-            :to="`/blog/${post.slug}`"
-            class="latest-post group relative isolate flex min-w-0 items-center gap-3 overflow-hidden border-t border-border/70 py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:gap-4"
-          >
-            <svg class="article-corner" viewBox="0 0 140 70" fill="none" aria-hidden="true" focusable="false"><path d="M20 -8C30 30 70 -12 100 16S140 44 156 12M10 2C22 44 66 0 96 28S140 56 156 24M0 12C14 58 62 12 92 40S140 68 156 36" /></svg>
-            <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-secondary md:h-16 md:w-16">
-              <img v-if="post.thumbnail" :src="getImageUrl(post.thumbnail)" alt="" loading="lazy" decoding="async" width="64" height="64" class="h-full w-full object-cover" />
-              <Newspaper v-else class="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-            </div>
-            <div class="min-w-0 flex-1">
-              <div class="mb-1 flex items-center gap-2 text-[11px] text-muted-foreground">
-                <span>{{ postTypeLabel(post) }}</span>
-                <span aria-hidden="true">·</span>
-                <time class="tabular-nums">{{ formatDate(post.published_at) }}</time>
-              </div>
-              <h3 class="line-clamp-2 text-sm font-semibold leading-snug md:text-base">{{ getLocalizedText(post.title) }}</h3>
-              <p class="mt-1 line-clamp-1 text-xs text-muted-foreground md:text-sm">{{ getLocalizedText(post.summary) }}</p>
-            </div>
-            <ChevronRight class="latest-post-arrow h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          </router-link>
-        </div>
-        <div v-else class="rounded-xl border border-dashed py-6 text-center text-muted-foreground">
-          {{ t('blog.empty') }}
-        </div>
-      </div>
-    </section>
-    </div>
 
     <AnnouncementModal
       v-if="activeAnnouncement"
@@ -200,10 +109,9 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Bell, ChevronRight, Newspaper } from 'lucide-vue-next'
+import { Bell } from 'lucide-vue-next'
 import { postAPI } from '../../api'
-import { Badge } from '../../components/ui/badge'
-import { getImageUrl } from '../../utils/image'
+import { processHtmlForDisplay } from '../../utils/content'
 import { useLocalized } from '../../composables/useProduct'
 import { useBannerCarousel } from '../../composables/useBannerCarousel'
 import { usePageSeo } from '../../composables/usePageSeo'
@@ -217,13 +125,7 @@ const { getLocalizedText } = useLocalized()
 const appStore = useAppStore()
 
 const navBuiltin = computed(() => (appStore.config?.nav_config as { builtin?: Record<string, boolean> } | undefined)?.builtin)
-const blogEnabled = computed(() => navBuiltin.value?.blog !== false)
 const noticeEnabled = computed(() => navBuiltin.value?.notice !== false)
-const latestSectionVisible = computed(() => blogEnabled.value || noticeEnabled.value)
-
-// ==================== Shared State ====================
-const posts = ref<any[]>([])
-
 // custom: 公告单独按发布时间读取，避免被最新博客挤出。
 type RecentNotice = {
   slug: string
@@ -241,13 +143,10 @@ let noticeFocused = false
 const noticeTransition = ref('notice-slide-x')
 const noticeLoading = ref(true)
 const noticeError = ref(false)
-const noticeSummary = computed(() => {
+const noticeContent = computed(() => {
   const notice = latestNotice.value
   if (!notice) return ''
-  const text = getLocalizedText(notice.summary) || getLocalizedText(notice.content)
-  const document = new DOMParser().parseFromString(text, 'text/html')
-  document.querySelectorAll('script, style').forEach(node => node.remove())
-  return (document.body.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 180)
+  return processHtmlForDisplay(getLocalizedText(notice.content) || getLocalizedText(notice.summary))
 })
 const loadLatestNotice = async () => {
   if (!noticeEnabled.value) return
@@ -319,10 +218,6 @@ const {
   stopHeroAutoPlay,
 } = useBannerCarousel()
 
-const showNewsPanel = computed(() => latestSectionVisible.value && posts.value.length > 0)
-const leadPost = computed(() => posts.value[0])
-const postTypeIcon = (post: { type?: string }) => (post.type === 'notice' ? Bell : Newspaper)
-const postTypeLabel = (post: { type?: string }) => (post.type === 'notice' ? t('nav.notice') : t('nav.blog'))
 const bannerSizeClass = 'h-48 rounded-[22px] md:h-64 md:rounded-[28px] lg:h-80'
 
 // ==================== SEO ====================
@@ -339,25 +234,6 @@ usePageSeo({
   },
 })
 
-// ==================== Card Mode ====================
-const formatDate = (dateString: string) => {
-  if (!dateString) return ''
-  return new Date(dateString).toLocaleDateString()
-}
-
-const loadLatestPosts = async () => {
-  if (!latestSectionVisible.value) return
-  try {
-    const params: Record<string, unknown> = { page: 1, page_size: 4 }
-    if (blogEnabled.value && !noticeEnabled.value) params.type = 'blog'
-    if (!blogEnabled.value && noticeEnabled.value) params.type = 'notice'
-    const response = await postAPI.list(params)
-    posts.value = response.data.data || []
-  } catch (error) {
-    console.error('Failed to load posts:', error)
-  }
-}
-
 // ==================== Lifecycle ====================
 const showAnnouncementIfNeeded = () => {
   const announcement = appStore.config?.announcement as HomeAnnouncement | undefined
@@ -370,7 +246,7 @@ const showAnnouncementIfNeeded = () => {
 onMounted(async () => {
   document.addEventListener('visibilitychange', onNoticeVisibility)
   await appStore.loadConfig()
-  await Promise.all([loadBanners(), loadLatestPosts(), loadLatestNotice()])
+  await Promise.all([loadBanners(), loadLatestNotice()])
   showAnnouncementIfNeeded()
 })
 
@@ -388,13 +264,16 @@ onUnmounted(() => {
 .latest-post:hover .latest-post-arrow { transform: translateX(3px); color: hsl(var(--foreground)); }
 .recent-notice { overflow: hidden; isolation: isolate; transition: background-color 220ms ease, border-color 220ms ease; }
 .recent-notice { background-image: linear-gradient(110deg, hsl(var(--secondary) / .35), transparent 65%); }
-.notice-waves { position: absolute; z-index: -1; pointer-events: none; top: -14px; right: -26px; width: 260px; height: 115px; color: hsl(var(--foreground) / .09); stroke: currentColor; stroke-width: .8; mask-image: linear-gradient(to right, transparent, black 75%); }
-.notice-wave-flow { animation: notice-current 12s ease-in-out infinite alternate; }
-.notice-wave-echo { animation-duration: 17s; animation-direction: alternate-reverse; opacity: .45; }
-.recent-notice:has(.notice-link:hover) .notice-wave-flow { animation-play-state: paused; }
-@keyframes notice-current { from { transform: translate3d(-8px, -3px, 0); } to { transform: translate3d(12px, 7px, 0); } }
+.notice-waves { position: absolute; z-index: -1; pointer-events: none; top: -8px; right: -18px; width: 320px; height: 180px; color: hsl(var(--foreground) / .1); stroke: currentColor; stroke-width: .8; mask-image: linear-gradient(to right, transparent, black 58%); }
+.notice-grid { stroke-dasharray: 2 7; animation: notice-grid 14s linear infinite; }
+.notice-dots { fill: currentColor; stroke: none; animation: notice-dots 5s ease-in-out infinite alternate; }
+.notice-progress { position: absolute; z-index: 2; left: 0; bottom: 0; height: 2px; background: hsl(var(--foreground) / .8); border-bottom: 1px solid var(--ui-border); transition: width 560ms ease; }
+.recent-notice:has(.notice-link:hover) .notice-grid,
+.recent-notice:has(.notice-link:hover) .notice-dots { animation-play-state: paused; }
+@keyframes notice-grid { to { stroke-dashoffset: -30; } }
+@keyframes notice-dots { from { opacity: .35; transform: translateY(5px); } to { opacity: .9; transform: translateY(-5px); } }
 @media (max-width: 767px) {
-  .notice-waves { right: -40px; width: 170px; opacity: .7; }
+  .notice-waves { right: -52px; width: 220px; height: 150px; opacity: .7; }
 }
 .notice-dot > span { transition: transform 360ms cubic-bezier(.22,1,.36,1); }
 .notice-slide-x-enter-active, .notice-slide-y-enter-active { transition: transform 560ms cubic-bezier(.22,1,.36,1), opacity 340ms ease 90ms; }
@@ -411,7 +290,7 @@ onUnmounted(() => {
 @media (prefers-reduced-motion: reduce) {
   .recent-notice { transition: none; }
   .notice-dot > span { transition: none; }
-  .notice-wave-flow { animation: none; }
+  .notice-grid, .notice-dots { animation: none; }
   .notice-slide-x-enter-active .notice-excerpt, .notice-slide-y-enter-active .notice-excerpt { transition: none; }
   .notice-slide-x-enter-from .notice-excerpt, .notice-slide-y-enter-from .notice-excerpt { transform: none; }
   .notice-slide-x-enter-active, .notice-slide-x-leave-active, .notice-slide-y-enter-active, .notice-slide-y-leave-active { transition: none; }
@@ -446,5 +325,33 @@ onUnmounted(() => {
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-progress { animation: none; }
+}
+</style>
+
+<style scoped>
+.notice-content :deep(p) { margin: 0; }
+.notice-content :deep(ul), .notice-content :deep(ol) { margin: 0; padding-left: 1rem; }
+.notice-content :deep(li) { margin: 0; }
+.notice-content :deep(h1), .notice-content :deep(h2), .notice-content :deep(h3) { margin: 0; font-size: inherit; font-weight: 600; color: var(--foreground); }
+.notice-content :deep(blockquote) { margin: .25rem 0; }
+.notice-content :deep(table) { min-width: 520px; width: 100%; border-collapse: collapse; font-size: .9em; }
+.notice-content :deep(th), .notice-content :deep(td) { border: 1px solid var(--ui-border); padding: .25rem .4rem; text-align: left; }
+.notice-content :deep(img) { display: block; max-width: 100%; height: auto; border-radius: 6px; }
+.notice-content :deep(hr) { margin: .5rem 0; border-color: var(--ui-border); }
+.notice-content :deep(code) { border: 1px solid var(--ui-border); border-radius: 4px; padding: .1rem .25rem; font-size: .9em; }
+.notice-content {
+  height: 100%;
+  padding-bottom: 6px;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-border) transparent;
+}
+.notice-content::-webkit-scrollbar { width: 5px; height: 5px; }
+.notice-content::-webkit-scrollbar-thumb { background: var(--ui-border); border-radius: 999px; }
+.notice-content::-webkit-scrollbar-track { background: transparent; }
+@media (max-width: 767px) {
+  .recent-notice { height: 216px; }
+  .notice-content :deep(table) { min-width: 460px; }
 }
 </style>

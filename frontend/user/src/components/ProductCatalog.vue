@@ -74,6 +74,7 @@
       </aside>
 
       <div class="min-w-0 flex-1 pt-4 lg:pt-0">
+        <slot name="before-search" />
         <div v-if="virtual" class="mb-5 flex w-full items-center gap-2">
           <div class="relative min-w-0 flex-1">
           <Search class="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" aria-hidden="true" />
