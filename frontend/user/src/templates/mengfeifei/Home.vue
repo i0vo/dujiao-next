@@ -60,7 +60,7 @@
     >
       <!-- custom: 最新公告紧邻搜索入口，独立于下方文章列表。 -->
       <template #before-search>
-        <section v-if="noticeEnabled && (noticeLoading || noticeError || latestNotice)" class="recent-notice relative mb-4 flex h-[248px] flex-col rounded-xl border border-border/60 border-b-2 bg-card/40" :aria-label="t('nav.notice')" @pointerenter="onNoticePointerEnter" @pointerleave="onNoticePointerLeave" @focusin="onNoticeFocusIn" @focusout="onNoticeFocusOut">
+        <section v-if="noticeEnabled && (noticeLoading || noticeError || latestNotice)" class="recent-notice relative mb-4 flex flex-col rounded-xl border border-border/60 border-b-2 bg-card/40" :aria-label="t('nav.notice')" @pointerenter="onNoticePointerEnter" @pointerleave="onNoticePointerLeave" @focusin="onNoticeFocusIn" @focusout="onNoticeFocusOut">
           <svg class="notice-waves" viewBox="0 0 320 180" fill="none" aria-hidden="true" focusable="false">
             <g class="notice-grid"><path d="M210 0 320 55M175 0 320 72M150 8 320 98M138 43 320 125M132 80 320 153M150 122 320 177" /><path d="M215 0 160 180M258 0 203 180M301 0 246 180M320 42 278 180" /></g>
             <g class="notice-dots"><circle cx="222" cy="72" r="2.5" /><circle cx="282" cy="112" r="2" /><circle cx="304" cy="48" r="1.75" /></g>
@@ -74,17 +74,17 @@
             <span class="min-w-0 flex-1">{{ t('home.recentActivity') }} · {{ t('emptyState.error') }}</span>
             <button type="button" class="min-h-11 px-2 font-medium text-foreground underline-offset-4 hover:underline" @click="loadLatestNotice">{{ t('common.retry') }}</button>
           </div>
-          <div v-else-if="latestNotice" class="flex min-h-0 flex-1 flex-col px-4 py-3">
+          <div v-else-if="latestNotice" class="flex min-w-0 flex-col px-4 py-3">
             <div class="mb-2 flex h-4 items-center justify-between gap-3">
               <span class="notice-label inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-foreground"><span class="notice-beacon flex h-6 w-6 items-center justify-center rounded-md bg-secondary text-foreground"><Bell class="h-3.5 w-3.5" aria-hidden="true" /></span><span class="relative pb-1">{{ t('nav.notice') }}<span class="absolute inset-x-0 bottom-0 h-px bg-foreground/40" aria-hidden="true"></span></span></span>
               <div v-if="notices.length > 1" class="flex items-center gap-1" aria-hidden="true">
                 <span v-for="notice in notices" :key="notice.slug" class="notice-dot h-[3px] w-3 overflow-hidden rounded-full bg-muted-foreground/15"><span class="block h-full w-full origin-left rounded-full bg-foreground/65" :class="notice.slug === latestNotice.slug ? 'scale-x-100' : 'scale-x-0'" /></span>
               </div>
             </div>
-            <div class="relative grid min-h-0 flex-1 overflow-hidden">
+            <div class="relative grid min-w-0">
               <Transition :name="noticeTransition">
-                <div :key="latestNotice.slug" class="notice-link group col-start-1 row-start-1 flex h-full min-h-0 min-w-0 items-start gap-3 rounded-sm">
-                  <div class="notice-content min-h-0 min-w-0 flex-1 overflow-auto pr-2 text-[12px] leading-5 text-muted-foreground md:text-[13px]" v-html="noticeContent"></div>
+                <div :key="latestNotice.slug" class="notice-link group col-start-1 row-start-1 flex min-w-0 items-start gap-3 rounded-sm">
+                  <div class="notice-content min-w-0 flex-1 overflow-x-auto text-[12px] leading-5 text-muted-foreground md:text-[13px]" v-html="noticeContent"></div>
                 </div>
               </Transition>
             </div>
@@ -340,10 +340,7 @@ onUnmounted(() => {
 .notice-content :deep(hr) { margin: .5rem 0; border-color: var(--ui-border); }
 .notice-content :deep(code) { border: 1px solid var(--ui-border); border-radius: 4px; padding: .1rem .25rem; font-size: .9em; }
 .notice-content {
-  height: 100%;
   padding-bottom: 6px;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: var(--ui-border) transparent;
 }
@@ -351,7 +348,6 @@ onUnmounted(() => {
 .notice-content::-webkit-scrollbar-thumb { background: var(--ui-border); border-radius: 999px; }
 .notice-content::-webkit-scrollbar-track { background: transparent; }
 @media (max-width: 767px) {
-  .recent-notice { height: 216px; }
   .notice-content :deep(table) { min-width: 460px; }
 }
 </style>
